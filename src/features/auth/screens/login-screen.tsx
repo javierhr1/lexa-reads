@@ -1,110 +1,135 @@
-import { Eye, EyeOff } from 'lucide-react-native'
-import { Link, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useLocalSearchParams } from 'expo-router'
+import { Lock, Mail } from 'lucide-react-native'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Text, View } from 'react-native'
+import { z } from 'zod'
 import { AuthField, PrimaryButton } from '~/features/auth/components'
+import { AuthErrorBanner } from '~/features/auth/components/AuthErrorBanner'
+import { AuthLink } from '~/features/auth/components/AuthLink'
 import { AuthPage } from '~/features/auth/components/auth-page'
-import { useColors } from '~/theme/colors'
 import { useLogin } from '~/features/auth/hooks/useLogin'
+import { authEmail } from '~/features/auth/utils/validation'
 
-// Permite volver a la biblioteca con correo, contraseña y acceso directo a recuperación.
+const loginSchema = z.object({
+  email: authEmail,
+  password: z.string().min(1, 'Escribe tu contraseña.')
+})
+
+// Valida las credenciales y conserva el correo al pasar a confirmación o recuperación.
 export default function LoginScreen() {
-  const params = useLocalSearchParams<{ email?: string }>()
-  const c = useColors()
-  const [email, setEmail] = useState(
-    typeof params.email === 'string' ? params.email : ''
+  const { email: initialEmail } = useLocalSearchParams<{ email?: string }>()
+  const { control, handleSubmit, setFocus } = useForm({
+    resolver: zodResolver(loginSchema),
+    mode: 'onBlur',
+    defaultValues: {
+      email: typeof initialEmail === 'string' ? initialEmail : '',
+      password: ''
+    }
+  })
+  const email = useWatch({ control, name: 'email' })
+  const login = useLogin()
+  const original = login.error?.originalError
+  const needsConfirmation = Boolean(
+    (original &&
+      typeof original === 'object' &&
+      'code' in original &&
+      original.code === 'email_not_confirmed') ||
+    login.error?.message === 'Confirma tu correo antes de iniciar sesión'
   )
-  const [password, setPassword] = useState('')
-  const [showPw, setShowPw] = useState(false)
-  const { mutate: login, isPending, error } = useLogin()
+
+  // Envía las credenciales validadas y evita duplicar una petición activa.
+  const submit = handleSubmit((values) => {
+    if (!login.isPending) login.mutate(values)
+  })
+
   return (
     <AuthPage
-      title="Vuelve a tu biblioteca"
+      title={
+        <>
+          Vuelve a tu{' '}
+          <Text className="font-display-it text-accent-text">biblioteca</Text>
+        </>
+      }
       description="Tus lecturas, tus notas y la próxima historia que te espera."
     >
-      <AuthField
-        label="Correo"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="tu@correo.com"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        textContentType="username"
-        autoComplete="email"
-      />
-      <AuthField
-        label="Contraseña"
-        value={password}
-        onChangeText={setPassword}
-        autoCapitalize="none"
-        secureTextEntry={!showPw}
-        textContentType="password"
-        autoComplete="current-password"
-        trailing={
-          <Pressable
-            onPress={() => setShowPw(!showPw)}
-            className="w-11 h-11 -mr-3 items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel={
-              showPw ? 'Ocultar contraseña' : 'Mostrar contraseña'
-            }
+      <View className="gap-3">
+        <AuthErrorBanner
+          message={login.error?.message}
+          occurrence={login.submittedAt}
+        />
+        {needsConfirmation && (
+          <AuthLink
+            href={{
+              pathname: '/(auth)/confirm-email',
+              params: { email: login.variables?.email ?? email.trim() }
+            }}
           >
-            {showPw ? (
-              <EyeOff size={20} color={c.text} />
-            ) : (
-              <Eye size={20} color={c.text} />
-            )}
-          </Pressable>
-        }
-      />
-      <Link href="/(auth)/forgot-password" asChild>
-        <Pressable className="min-h-11 self-end justify-center mb-4">
-          <Text className="font-body-md text-text text-xs">
-            ¿Olvidaste tu contraseña?
-          </Text>
-        </Pressable>
-      </Link>
-      {error && (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="font-body text-error text-xs mb-4"
-        >
-          {error.message}
-        </Text>
-      )}
-      {error?.message === 'Confirma tu correo antes de iniciar sesión' && (
-        <Link
+            Reenviar confirmación
+          </AuthLink>
+        )}
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <AuthField
+              ref={field.ref}
+              label="Correo"
+              icon={Mail}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              placeholder="tu@correo.com"
+              keyboardType="email-address"
+              textContentType="username"
+              autoComplete="email"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => setFocus('password')}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="password"
+          render={({ field, fieldState }) => (
+            <AuthField
+              ref={field.ref}
+              label="Contraseña"
+              icon={Lock}
+              isPassword
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              textContentType="password"
+              autoComplete="current-password"
+              returnKeyType="go"
+              onSubmitEditing={submit}
+            />
+          )}
+        />
+        <AuthLink
+          align="end"
           href={{
-            pathname: '/(auth)/confirm-email',
+            pathname: '/(auth)/forgot-password',
             params: { email: email.trim() }
           }}
-          asChild
         >
-          <Pressable className="min-h-11 justify-center mb-3">
-            <Text className="font-body-md text-text text-xs">
-              Revisar o reenviar la confirmación
-            </Text>
-          </Pressable>
-        </Link>
-      )}
-      <PrimaryButton
-        disabled={!email.trim() || !password}
-        loading={isPending}
-        onPress={() => login({ email: email.trim(), password })}
-      >
-        Iniciar sesión
-      </PrimaryButton>
-      <View className="flex-1 min-h-12" />
-      <Text className="font-body text-t2 text-xs text-center">
-        ¿Tu primera vez en Lexa?
-      </Text>
-      <Link href="/(auth)/register" replace asChild>
-        <Pressable className="min-h-12 items-center justify-center">
-          <Text className="font-body-sb text-text text-xs">
-            Crear una cuenta
-          </Text>
-        </Pressable>
-      </Link>
+          ¿Olvidaste tu contraseña?
+        </AuthLink>
+        <PrimaryButton loading={login.isPending} onPress={submit}>
+          Iniciar sesión
+        </PrimaryButton>
+        <AuthLink
+          href="/(auth)/register"
+          prefix="¿Tu primera vez en Lexa?"
+          replace
+        >
+          Crear una cuenta
+        </AuthLink>
+      </View>
     </AuthPage>
   )
 }

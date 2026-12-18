@@ -71,7 +71,10 @@ export function OnboardingScreen({
             {description}
           </Text>
         </View>
-        <View className="px-6" pointerEvents={locked ? 'none' : 'auto'}>
+        <View
+          className="px-6"
+          style={{ pointerEvents: locked ? 'none' : 'auto' }}
+        >
           {children}
         </View>
         <View className="flex-1 min-h-8" />

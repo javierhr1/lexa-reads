@@ -12,6 +12,7 @@ export function useLogin() {
   const setRecoveryMode = useAuthStore((state) => state.setRecoveryMode)
 
   return useMutation<AuthResponse['data'], AppError, LoginParams>({
+    meta: { suppressErrorToast: true },
     mutationFn: loginFn,
     onSuccess: async (data) => {
       await saveRecoveryContext(null)

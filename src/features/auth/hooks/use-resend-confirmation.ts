@@ -6,6 +6,7 @@ import { getAuthRedirectUrl } from '../password-recovery'
 // Reenvía solo la confirmación de registro sin navegar ni iniciar una recuperación.
 export function useResendConfirmation() {
   return useMutation({
+    meta: { suppressErrorToast: true },
     mutationFn: async (email: string) => {
       const { error } = await supabase.auth.resend({
         type: 'signup',

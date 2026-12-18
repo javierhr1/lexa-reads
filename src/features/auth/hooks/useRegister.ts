@@ -13,6 +13,7 @@ export function useRegister() {
 
   // Inicia el onboarding cuando Supabase devuelve una sesión; el perfil persistido decide el acceso al reabrir.
   return useMutation<AuthResponse['data'], AppError, RegisterParams>({
+    meta: { suppressErrorToast: true },
     mutationFn: registerFn,
     onSuccess: (data, { email }) => {
       if (data.session) {

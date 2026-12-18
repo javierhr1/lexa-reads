@@ -1,13 +1,15 @@
 import { Stack } from 'expo-router'
-import { View } from 'react-native'
+import { useColors } from '~/theme/colors'
 
-// Mantiene el ancho de lectura; AuthGate centraliza las restricciones de cada flujo.
+// Mantiene el mismo fondo durante las transiciones entre rutas de acceso.
 export default function AuthLayout() {
+  const c = useColors()
   return (
-    <View className="flex-1 items-center bg-bg">
-      <View className="w-full max-w-xl flex-1">
-        <Stack screenOptions={{ headerShown: false }} />
-      </View>
-    </View>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: c.bg }
+      }}
+    />
   )
 }

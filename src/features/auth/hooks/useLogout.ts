@@ -9,6 +9,7 @@ export function useLogout() {
   const queryClient = useQueryClient()
 
   return useMutation<void, AppError, void>({
+    meta: { suppressErrorToast: true },
     mutationFn: logoutFn,
     onSuccess: () => {
       queryClient.clear()

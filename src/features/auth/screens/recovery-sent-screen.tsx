@@ -1,74 +1,56 @@
-import { Link, useLocalSearchParams } from 'expo-router'
-import { Pressable, Text, View } from 'react-native'
-import { PrimaryButton } from '~/features/auth/components'
+import { useLocalSearchParams } from 'expo-router'
+import { Text, View } from 'react-native'
+import { AuthLink } from '~/features/auth/components/AuthLink'
 import { AuthPage } from '~/features/auth/components/auth-page'
+import { EmailDestinationCard } from '~/features/auth/components/EmailDestinationCard'
+import { ResendAction } from '~/features/auth/components/ResendAction'
+import { StatusEmblem } from '~/features/auth/components/StatusEmblem'
 import { useResendCountdown } from '~/features/auth/hooks/use-resend-countdown'
 import { useResendPasswordRecoveryLink } from '~/features/auth/hooks/useResetPassword'
 
-// Explica el siguiente paso del enlace de recuperación y permite reenviarlo con una espera visible.
+// Indica cómo continuar la recuperación y permite reenviar sin mover el botón.
 export default function RecoverySentScreen() {
-  const { email } = useLocalSearchParams<{ email: string }>()
-  const { seconds: countdown, restart } = useResendCountdown()
-  const { mutate: resend, isPending, error } = useResendPasswordRecoveryLink()
-
-  // Solicita un nuevo enlace solo cuando el contador y la petición actual lo permiten.
-  function handleResend() {
-    if (!email || countdown > 0 || isPending) return
-    resend({ email }, { onSuccess: restart })
-  }
-
-  const mm = String(Math.floor(countdown / 60)).padStart(2, '0')
-  const ss = String(countdown % 60).padStart(2, '0')
+  const params = useLocalSearchParams<{ email?: string }>()
+  const email = typeof params.email === 'string' ? params.email : ''
+  const countdown = useResendCountdown()
+  const resend = useResendPasswordRecoveryLink()
 
   return (
     <AuthPage
-      title="Revisa tu correo"
-      description="Si existe una cuenta con este correo, te enviamos un enlace seguro para elegir una contraseña nueva."
+      emblem={<StatusEmblem icon="mail" />}
+      title={
+        <>
+          Revisa tu{' '}
+          <Text className="font-display-it text-accent-text">correo</Text>
+        </>
+      }
+      description="Si existe una cuenta con este correo, te enviamos un enlace para elegir una contraseña nueva."
     >
-      <View className="rounded-[10px] bg-sr border border-border p-4 mb-6">
-        <Text selectable className="font-body-md text-text text-xs">
-          {email || 'Vuelve a solicitar el enlace con tu correo.'}
-        </Text>
-      </View>
-
-      <Text className="font-body text-t2 text-xs leading-6 mb-6">
-        Abre el enlace en el mismo dispositivo donde usas Lexa. Si no lo ves,
-        revisa Spam o Promociones.
+      <EmailDestinationCard email={email} />
+      <Text className="font-body text-auth-label text-t2">
+        Abre el enlace en el dispositivo donde usas Lexa. Si no lo ves, revisa
+        Spam o Promociones.
       </Text>
-
-      {error && (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="font-body text-error text-xs mb-4"
-        >
-          {error.message}
-        </Text>
-      )}
-
-      {countdown > 0 ? (
-        <Text className="font-body text-t2 text-center text-xs mb-6">
-          Puedes solicitar otro enlace en{' '}
-          <Text className="font-body-md text-text">
-            {mm}:{ss}
-          </Text>
-        </Text>
-      ) : (
-        <PrimaryButton
-          loading={isPending}
-          disabled={!email}
-          onPress={handleResend}
-        >
-          Reenviar enlace
-        </PrimaryButton>
-      )}
-
-      <Link href="/(auth)/forgot-password" replace asChild>
-        <Pressable className="min-h-12 items-center justify-center mt-4">
-          <Text className="font-body-md text-text text-xs">
-            Usar otro correo
-          </Text>
-        </Pressable>
-      </Link>
+      <ResendAction
+        label="Reenviar enlace"
+        countdownLabel="Reenviar enlace en"
+        seconds={countdown.seconds}
+        disabled={!email}
+        pending={resend.isPending}
+        sent={resend.isSuccess}
+        error={resend.error?.message}
+        onResend={() =>
+          resend.mutate({ email }, { onSuccess: countdown.restart })
+        }
+      />
+      <View>
+        <AuthLink href="/(auth)/forgot-password" replace>
+          Usar otro correo
+        </AuthLink>
+        <AuthLink href="/(auth)/login" replace>
+          Volver a iniciar sesión
+        </AuthLink>
+      </View>
     </AuthPage>
   )
 }

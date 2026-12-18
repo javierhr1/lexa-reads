@@ -9,7 +9,9 @@ export const queryClient = new QueryClient({
       retry: 2
     },
     mutations: {
-      onError: (error) => {
+      onError: (error, _variables, _result, context) => {
+        // Las pantallas de Auth presentan sus errores dentro del formulario.
+        if (context.meta?.suppressErrorToast) return
         // Presenta una instrucción útil sin mostrar detalles técnicos del servidor.
         const appError = toAppError(error)
         const message =

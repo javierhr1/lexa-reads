@@ -1,53 +1,93 @@
 import { Text, View } from 'react-native'
+import Animated, {
+  Easing,
+  FadeInDown,
+  useReducedMotion
+} from 'react-native-reanimated'
 import { useColors } from '~/theme/colors'
 
 const BOOKS = [
-  { title: 'Una habitación propia', author: 'Virginia Woolf', tilt: '-8deg' },
-  { title: 'El jardín secreto', author: 'Frances H. Burnett', tilt: '5deg' }
+  {
+    title: 'Una habitación propia',
+    author: 'Virginia Woolf',
+    tilt: '-5deg',
+    cloth: '#37251F',
+    ink: '#FFF1DF'
+  },
+  {
+    title: 'El jardín secreto',
+    author: 'Frances H. Burnett',
+    tilt: '4.5deg',
+    cloth: '#D5DDCB',
+    ink: '#25362C'
+  }
 ] as const
 
-// Presenta cubiertas tipográficas propias de dos obras reales, sin imágenes remotas.
-export function BookFan() {
+const settle = FadeInDown.withInitialValues({
+  opacity: 0,
+  transform: [{ translateY: 10 }]
+})
+  .duration(280)
+  .easing(Easing.bezier(0.23, 1, 0.32, 1))
+
+// Muestra dos cubiertas tipográficas con espacio suficiente para leer ambos títulos.
+export function BookFan({ compact = false }: { compact?: boolean }) {
   const c = useColors()
+  const reducedMotion = useReducedMotion()
+  const width = compact ? 116 : 132
+  const height = width * 1.5
+
   return (
-    <View
-      className="items-center justify-center py-8"
-      accessible={false}
+    <Animated.View
+      entering={reducedMotion ? undefined : settle}
+      className="self-center flex-row items-start justify-center gap-4.5 px-2.5 py-3"
+      aria-hidden={true}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <View style={{ width: 272, height: 222 }}>
-        {BOOKS.map((book, index) => (
+      {BOOKS.map((book, index) => (
+        <View
+          key={book.title}
+          className="rounded-cover border pb-3.5 pl-5 pr-3.5 pt-4"
+          style={{
+            width,
+            height,
+            zIndex: 2 - index,
+            marginTop: index * 12,
+            borderColor: index === 0 ? book.cloth : c.borderSubtle,
+            backgroundColor: book.cloth,
+            transform: [{ rotate: book.tilt }],
+            boxShadow: '1px 5px 12px rgba(18, 12, 8, 0.23)'
+          }}
+        >
           <View
-            key={book.title}
+            className="absolute bottom-0 top-0 w-px"
             style={{
-              position: 'absolute',
-              left: index * 114 + 7,
-              top: index * 17,
-              width: 144,
-              height: 198,
-              borderRadius: 5,
-              backgroundColor: index === 0 ? c.text : c.sr,
-              padding: 18,
-              transform: [{ rotate: book.tilt }]
+              left: 9,
+              backgroundColor: index === 0 ? '#665049' : '#A4AF9D'
             }}
+          />
+          <Text
+            allowFontScaling={false}
+            className="font-body text-[10px] leading-[14px]"
+            style={{ color: book.ink }}
           >
-            <Text
-              style={{ color: index === 0 ? c.bg : c.text }}
-              className="font-body text-[12px]"
-            >
-              {book.author}
-            </Text>
-            <View className="flex-1" />
-            <Text
-              style={{ color: index === 0 ? c.bg : c.text }}
-              className="font-display text-[24px] leading-7"
-            >
-              {book.title}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </View>
+            {book.author}
+          </Text>
+          <View className="flex-1" />
+          <View
+            className="mb-2 w-5"
+            style={{ height: 1.5, backgroundColor: c.accent }}
+          />
+          <Text
+            allowFontScaling={false}
+            className="font-display text-[17px] leading-5"
+            style={{ color: book.ink }}
+          >
+            {book.title}
+          </Text>
+        </View>
+      ))}
+    </Animated.View>
   )
 }

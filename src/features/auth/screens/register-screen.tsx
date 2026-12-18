@@ -1,164 +1,206 @@
-import { Check, Eye, EyeOff, Lock, Mail, User } from 'lucide-react-native'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from 'expo-router'
-import { useState } from 'react'
-import { Linking, Pressable, Text, View } from 'react-native'
+import { Check, Lock, Mail, User } from 'lucide-react-native'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Pressable, Text, View } from 'react-native'
+import { z } from 'zod'
 import { AuthField, PrimaryButton } from '~/features/auth/components'
-import { useRegister } from '~/features/auth/hooks/useRegister'
-import { rawLight, useColors } from '~/theme/colors'
+import { AuthErrorBanner } from '~/features/auth/components/AuthErrorBanner'
+import { AuthLink } from '~/features/auth/components/AuthLink'
 import { AuthPage } from '~/features/auth/components/auth-page'
+import { PasswordRequirements } from '~/features/auth/components/PasswordRequirements'
+import { useRegister } from '~/features/auth/hooks/useRegister'
+import { hapticSelection } from '~/features/auth/utils/haptics'
+import { authEmail, authPassword } from '~/features/auth/utils/validation'
+import { useColors } from '~/theme/colors'
 
-// Recoge los datos de registro y muestra requisitos claros antes de crear una cuenta.
+const registerSchema = z.object({
+  displayName: z.string().trim().min(1, 'Escribe tu nombre.'),
+  email: authEmail,
+  password: authPassword,
+  terms: z
+    .boolean()
+    .refine(Boolean, 'Acepta los documentos legales para continuar.')
+})
+
+const documents = [
+  ['terms', 'Términos', ', '],
+  ['privacy', 'Privacidad', ', '],
+  ['eula', 'Licencia de uso', ' y '],
+  ['community', 'Normas de la comunidad', '.']
+] as const
+
+// Recoge los datos de alta y deja visibles los requisitos y enlaces legales.
 export default function RegisterScreen() {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [terms, setTerms] = useState(false)
-  const { mutate: register, isPending, error } = useRegister()
   const c = useColors()
-  const hasMinLength = password.length >= 8
-  const hasNumber = /\d/.test(password)
+  const {
+    control,
+    handleSubmit,
+    setFocus,
+    formState: { isValid }
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    mode: 'onChange',
+    defaultValues: { displayName: '', email: '', password: '', terms: false }
+  })
+  const password = useWatch({ control, name: 'password' })
+  const register = useRegister()
 
-  // Abre los documentos legales sin cambiar el estado de aceptación del formulario.
-  function handleOpenLegal(path: string) {
-    void Linking.openURL(`https://lexareads.app/${path}`)
-  }
+  // Envía solo los datos de cuenta tras comprobar la aceptación en el formulario.
+  const submit = handleSubmit(
+    ({ displayName, email, password: validatedPassword }) => {
+      if (!register.isPending)
+        register.mutate({ displayName, email, password: validatedPassword })
+    }
+  )
 
   return (
     <AuthPage
-      title="Empieza tu biblioteca"
-      description="Crea tu cuenta. Después podrás elegir tus gustos y tu nombre de lector."
+      title={
+        <>
+          Empieza tu{' '}
+          <Text className="font-display-it text-accent-text">biblioteca</Text>
+        </>
+      }
+      description="Crea tu cuenta en segundos y empieza a guardar tus libros."
     >
-      <AuthField
-        label="Nombre"
-        value={name}
-        onChangeText={setName}
-        autoCapitalize="words"
-        textContentType="name"
-        autoComplete="name"
-        icon={User}
-      />
-      <AuthField
-        label="Correo"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="tu@correo.com"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        textContentType="emailAddress"
-        autoComplete="email"
-        icon={Mail}
-      />
-      <AuthField
-        label="Contraseña"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry={!showPassword}
-        autoCapitalize="none"
-        textContentType="newPassword"
-        autoComplete="new-password"
-        icon={Lock}
-        trailing={
-          <Pressable
-            onPress={() => setShowPassword((visible) => !visible)}
-            className="w-11 h-11 -mr-3 items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel={
-              showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
-            }
-          >
-            {showPassword ? (
-              <EyeOff size={16} color={c.t3} />
-            ) : (
-              <Eye size={16} color={c.t3} />
-            )}
-          </Pressable>
-        }
-      />
-
-      <View className="mb-6 gap-2">
-        <Text className="font-body text-t2 text-xs">
-          {hasMinLength ? '✓' : '·'} Al menos 8 caracteres
-        </Text>
-        <Text className="font-body text-t2 text-xs">
-          {hasNumber ? '✓' : '·'} Al menos un número
-        </Text>
-      </View>
-
-      <View className="mb-[22px]">
-        <Pressable
-          className="min-h-12 flex-row items-center gap-2.5 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          onPress={() => setTerms((accepted) => !accepted)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: terms }}
-          aria-checked={terms}
-          accessibilityLabel="Acepto los documentos legales de Lexa"
+      <View className="gap-2.5">
+        <AuthErrorBanner
+          message={register.error?.message}
+          occurrence={register.submittedAt}
+        />
+        <Controller
+          control={control}
+          name="displayName"
+          render={({ field, fieldState }) => (
+            <AuthField
+              ref={field.ref}
+              label="Nombre"
+              icon={User}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              placeholder="¿Cómo te llamamos?"
+              autoCapitalize="words"
+              textContentType="name"
+              autoComplete="name"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => setFocus('email')}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <AuthField
+              ref={field.ref}
+              label="Correo"
+              icon={Mail}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              placeholder="tu@correo.com"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              autoComplete="email"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => setFocus('password')}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="password"
+          render={({ field, fieldState }) => (
+            <AuthField
+              ref={field.ref}
+              label="Contraseña"
+              icon={Lock}
+              isPassword
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              placeholder="Mínimo 8 caracteres"
+              textContentType="newPassword"
+              autoComplete="new-password"
+              returnKeyType="go"
+              onSubmitEditing={submit}
+            />
+          )}
+        />
+        <PasswordRequirements password={password} />
+        <Controller
+          control={control}
+          name="terms"
+          render={({ field, fieldState }) => (
+            <View>
+              <View className="flex-row items-center">
+                <Pressable
+                  ref={field.ref}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: field.value }}
+                  aria-checked={field.value}
+                  accessibilityLabel="Acepto los documentos legales de Lexa"
+                  className="-ml-2 h-11 w-11 items-center justify-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  onBlur={field.onBlur}
+                  onPress={() => {
+                    void hapticSelection()
+                    field.onChange(!field.value)
+                  }}
+                >
+                  <View
+                    className={`h-5 w-5 items-center justify-center rounded-sm border-2 ${field.value ? 'border-accent-solid bg-accent-solid' : 'border-control-border'}`}
+                  >
+                    {field.value && (
+                      <Check size={13} color={c.onAccent} aria-hidden={true} />
+                    )}
+                  </View>
+                </Pressable>
+                <Text className="min-w-0 flex-1 font-body text-auth-caption text-t2">
+                  Acepto los{' '}
+                  {documents.map(([path, label, separator]) => (
+                    <Text key={path}>
+                      <Link
+                        href={`https://lexareads.app/${path}`}
+                        accessibilityRole="link"
+                        className="rounded-sm font-body-sb text-accent-text underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        {label}
+                      </Link>
+                      {separator}
+                    </Text>
+                  ))}
+                </Text>
+              </View>
+              {fieldState.error && (
+                <Text
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                  className="font-body text-auth-caption text-error"
+                >
+                  {fieldState.error.message}
+                </Text>
+              )}
+            </View>
+          )}
+        />
+        <PrimaryButton
+          disabled={!isValid}
+          loading={register.isPending}
+          onPress={submit}
         >
-          <View
-            className={`h-5 w-5 rounded-sm border-[1.5px] items-center justify-center ${terms ? 'bg-accent border-accent' : 'border-border'}`}
-          >
-            {terms && <Check size={11} color={rawLight.text} />}
-          </View>
-          <Text className="flex-1 text-xs text-t2 font-body">
-            He leído y acepto los documentos legales de Lexa.
-          </Text>
-        </Pressable>
-        <View className="flex-row flex-wrap">
-          {/* Los enlaces son controles separados para que abrirlos no marque la casilla. */}
-          {[
-            ['terms', 'Términos'],
-            ['eula', 'Licencia de uso'],
-            ['privacy', 'Privacidad'],
-            ['community', 'Normas de la comunidad']
-          ].map(([path, label]) => (
-            <Pressable
-              key={path}
-              onPress={() => handleOpenLegal(path)}
-              accessibilityRole="link"
-              accessibilityLabel={label}
-              className="min-h-11 w-1/2 justify-center rounded-md px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <Text className="font-body-sb text-xs text-text underline">
-                {label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+          Crear cuenta
+        </PrimaryButton>
+        <AuthLink href="/(auth)/login" prefix="¿Ya tienes cuenta?" replace>
+          Iniciar sesión
+        </AuthLink>
       </View>
-
-      {error && (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="text-xs font-body text-center mb-3 text-error"
-        >
-          {error.message}
-        </Text>
-      )}
-
-      <PrimaryButton
-        disabled={
-          !terms ||
-          !name.trim() ||
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-          !hasMinLength ||
-          !hasNumber
-        }
-        loading={isPending}
-        onPress={() =>
-          register({ email: email.trim(), displayName: name.trim(), password })
-        }
-      >
-        Crear cuenta
-      </PrimaryButton>
-
-      <Link href="/(auth)/login" replace asChild>
-        <Pressable className="pt-[18px] items-center">
-          <Text className="text-sm text-t2 font-body">
-            ¿Ya tienes cuenta?{' '}
-            <Text className="text-accent font-body-sb">Iniciar sesión</Text>
-          </Text>
-        </Pressable>
-      </Link>
     </AuthPage>
   )
 }

@@ -1,11 +1,12 @@
 import Constants from 'expo-constants'
 import * as Device from 'expo-device'
-import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 import { useUpsertNotificationPreferences } from '~/features/user/hooks/useNotificationPreferences'
 
+// Carga las notificaciones solo al solicitarlas en un dispositivo nativo.
 export async function registerPushToken(): Promise<string> {
-  if (!Device.isDevice) return 'declined'
+  if (Platform.OS === 'web' || !Device.isDevice) return 'declined'
+  const Notifications = await import('expo-notifications')
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {

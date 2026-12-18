@@ -253,9 +253,7 @@ async function signupAndOnboarding(browser) {
         )
         throw error
       })
-    await page
-      .getByText('Revisar o reenviar la confirmación', { exact: true })
-      .waitFor()
+    await page.getByText('Reenviar confirmación', { exact: true }).waitFor()
     state.confirmed = true
     await page.goto(
       base +

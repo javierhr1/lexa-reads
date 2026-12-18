@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Animated, type ViewStyle } from 'react-native'
+import { Animated, Platform, type ViewStyle } from 'react-native'
 import { useColors } from '~/theme/colors'
 
 interface SkeletonProps {
@@ -30,12 +30,12 @@ export function Skeleton({
         Animated.timing(opacity, {
           toValue: 0.9,
           duration: 700,
-          useNativeDriver: true
+          useNativeDriver: Platform.OS !== 'web'
         }),
         Animated.timing(opacity, {
           toValue: 0.4,
           duration: 700,
-          useNativeDriver: true
+          useNativeDriver: Platform.OS !== 'web'
         })
       ])
     )

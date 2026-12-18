@@ -1,5 +1,5 @@
 import { Image } from 'expo-image'
-import { StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import { fixed } from '~/theme/colors'
 import type { Tables } from '~/types/database'
 
@@ -104,11 +104,17 @@ const s = StyleSheet.create({
     backgroundColor: fixed.accent
   },
   shadow: {
-    shadowColor: '#000',
-    shadowOpacity: 0.85,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 14 },
-    elevation: 18,
+    // Conserva la sombra original en nativo y evita las props obsoletas en web.
+    ...Platform.select({
+      web: { boxShadow: '0px 14px 24px rgba(0, 0, 0, 0.85)' },
+      default: {
+        shadowColor: '#000',
+        shadowOpacity: 0.85,
+        shadowRadius: 24,
+        shadowOffset: { width: 0, height: 14 },
+        elevation: 18
+      }
+    }),
     marginBottom: 20
   },
   cover: {

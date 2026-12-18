@@ -1,76 +1,123 @@
 import * as Linking from 'expo-linking'
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { Link, useLocalSearchParams, useRouter } from 'expo-router'
+import { useEffect } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { AuthPage } from '~/features/auth/components/auth-page'
 import { PrimaryButton, GhostButton } from '~/features/auth/components'
+import { StatusEmblem } from '~/features/auth/components/StatusEmblem'
 import { completeAuthCallback } from '~/features/auth/auth-callback'
 import { useColors } from '~/theme/colors'
 
-// Consume el retorno de registro o recuperación y muestra una salida clara si el enlace no sirve.
+type CallbackParams = Partial<
+  Record<
+    | 'code'
+    | 'token_hash'
+    | 'type'
+    | 'flow'
+    | 'access_token'
+    | 'refresh_token'
+    | 'invalid',
+    string
+  >
+>
+
+// Consume enlaces de cuenta y ofrece una salida si faltan credenciales o ya vencieron.
 export default function AuthCallbackScreen() {
   const url = Linking.useLinkingURL()
   const router = useRouter()
-  const { invalid } = useLocalSearchParams<{ invalid?: string }>()
+  const { invalid, code, token_hash, type, flow, access_token, refresh_token } =
+    useLocalSearchParams<CallbackParams>()
   const c = useColors()
-  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (invalid === '1') {
-      setError(
-        'El enlace está incompleto, venció o ya fue utilizado. Puedes solicitar otro.'
-      )
+    if (invalid === '1') return
+    let active = true
+    // Reconstruye el enlace cuando el router entrega los datos sin una URL de lanzamiento.
+    const queryParams = {
+      code,
+      token_hash,
+      type,
+      flow,
+      access_token,
+      refresh_token
+    }
+    const hasCredentials = code || token_hash || (access_token && refresh_token)
+    const callback =
+      url ||
+      (hasCredentials
+        ? Linking.createURL('auth-callback', { queryParams })
+        : null)
+    if (!callback) {
+      router.replace({
+        pathname: '/(auth)/auth-callback',
+        params: { invalid: '1' }
+      })
       return
     }
-    if (!url) return
-    let active = true
-    completeAuthCallback(url)
-      .then(({ flow }) => {
-        if (!active) return
-        router.replace(
-          flow === 'recovery' ? '/(auth)/new-password' : '/(auth)/login'
-        )
+
+    completeAuthCallback(callback)
+      .then(({ flow: verifiedFlow }) => {
+        if (active)
+          router.replace(
+            verifiedFlow === 'recovery'
+              ? '/(auth)/new-password'
+              : '/(auth)/login'
+          )
       })
       .catch(() => {
-        // Reemplaza también la ruta fallida para retirar sus credenciales mediante Expo Router.
+        // Retira de la ruta las credenciales rechazadas y muestra acciones de recuperación.
         if (active)
           router.replace({
             pathname: '/(auth)/auth-callback',
             params: { invalid: '1' }
           })
       })
+
     return () => {
       active = false
     }
-  }, [url, router, invalid])
+  }, [
+    url,
+    router,
+    invalid,
+    code,
+    token_hash,
+    type,
+    flow,
+    access_token,
+    refresh_token
+  ])
 
+  const failed = invalid === '1'
   return (
     <AuthPage
-      title={error ? 'Necesitas otro enlace' : 'Abriendo Lexa'}
-      description={error ?? 'Estamos validando tu enlace seguro…'}
+      showBack={failed}
+      emblem={<StatusEmblem icon={failed ? 'error' : 'link'} />}
+      title={failed ? 'Necesitas otro enlace' : 'Abriendo Lexa'}
+      description={
+        failed
+          ? 'El enlace está incompleto, venció o ya fue utilizado. Puedes solicitar otro.'
+          : 'Estamos validando tu enlace seguro…'
+      }
     >
-      {error ? (
+      {failed ? (
         <View className="gap-3">
-          <PrimaryButton onPress={() => router.replace('/(auth)/login')}>
-            Volver a iniciar sesión
-          </PrimaryButton>
-          <GhostButton
-            onPress={() => router.replace('/(auth)/forgot-password')}
-          >
-            <Text className="font-body text-xs text-text">
-              Solicitar recuperación
-            </Text>
-          </GhostButton>
-          <Text
-            accessibilityLiveRegion="polite"
-            className="font-body text-xs text-t2"
-          >
+          <Link href="/(auth)/login" replace asChild>
+            <PrimaryButton>Volver a iniciar sesión</PrimaryButton>
+          </Link>
+          <Link href="/(auth)/forgot-password" replace asChild>
+            <GhostButton>Solicitar recuperación</GhostButton>
+          </Link>
+          <Text className="text-center font-body text-auth-caption text-t2">
             Si estabas confirmando tu cuenta, puedes reenviar la confirmación
             desde el inicio de sesión.
           </Text>
         </View>
       ) : (
-        <ActivityIndicator color={c.text} />
+        <ActivityIndicator
+          accessibilityLabel="Validando enlace"
+          color={c.accentText}
+        />
       )}
     </AuthPage>
   )

@@ -99,7 +99,7 @@ export default function LibraryScreen() {
             onTabChange={changeTab}
           />
           <View className="mt-4 min-h-12 flex-row items-center rounded-md border border-border bg-surface pl-3">
-            <Search size={20} color={colors.t2} accessible={false} />
+            <Search size={20} color={colors.t2} aria-hidden={true} />
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -244,7 +244,7 @@ export default function LibraryScreen() {
             )}
             ListEmptyComponent={
               <View className="items-center px-6 py-10 gap-3">
-                <BookOpen size={32} color={colors.t2} accessible={false} />
+                <BookOpen size={32} color={colors.t2} aria-hidden={true} />
                 <Text className="font-display-sb text-lg text-text text-center">
                   {t(
                     filtered

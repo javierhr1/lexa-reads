@@ -2,6 +2,7 @@ import { ActivityIndicator, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '~/theme/colors'
 import { PrimaryButton } from './PrimaryButton'
+import { Wordmark } from './Wordmark'
 
 // Explica la reanudación y ofrece reintento sin mostrar contenido privado antes de validarla.
 export function SessionStatus({
@@ -19,6 +20,7 @@ export function SessionStatus({
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
       <View className="w-full max-w-md gap-5">
+        <Wordmark size={32} />
         <Text
           accessibilityRole="header"
           className="font-display-sb text-lg text-text"
@@ -36,7 +38,10 @@ export function SessionStatus({
         {error && onRetry ? (
           <PrimaryButton onPress={onRetry}>Volver a intentar</PrimaryButton>
         ) : (
-          <ActivityIndicator color={c.text} />
+          <ActivityIndicator
+            color={c.text}
+            accessibilityLabel="Comprobando sesión"
+          />
         )}
       </View>
     </View>

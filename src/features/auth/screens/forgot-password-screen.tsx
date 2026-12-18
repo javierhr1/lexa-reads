@@ -1,51 +1,76 @@
-import { Link } from 'expo-router'
-import { useState } from 'react'
-import { Pressable, Text } from 'react-native'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useLocalSearchParams } from 'expo-router'
+import { Mail } from 'lucide-react-native'
+import { Controller, useForm } from 'react-hook-form'
+import { Text, View } from 'react-native'
+import { z } from 'zod'
 import { AuthField, PrimaryButton } from '~/features/auth/components'
+import { AuthErrorBanner } from '~/features/auth/components/AuthErrorBanner'
+import { AuthLink } from '~/features/auth/components/AuthLink'
 import { AuthPage } from '~/features/auth/components/auth-page'
 import { useRequestResetPassword } from '~/features/auth/hooks/useResetPassword'
+import { authEmail } from '~/features/auth/utils/validation'
 
-// Solicita un enlace con mensajes neutros y una vuelta directa al inicio de sesión.
+const recoverySchema = z.object({ email: authEmail })
+
+// Solicita el enlace de recuperación con el correo que la persona ya haya escrito.
 export default function ForgotPasswordScreen() {
-  const [email, setEmail] = useState('')
-  const { mutate: request, isPending, error } = useRequestResetPassword()
+  const { email } = useLocalSearchParams<{ email?: string }>()
+  const { control, handleSubmit } = useForm({
+    resolver: zodResolver(recoverySchema),
+    mode: 'onBlur',
+    defaultValues: { email: typeof email === 'string' ? email : '' }
+  })
+  const request = useRequestResetPassword()
+
+  // Comparte el envío validado entre el teclado y el botón.
+  const submit = handleSubmit((values) => {
+    if (!request.isPending) request.mutate(values)
+  })
+
   return (
     <AuthPage
-      title="Retoma tus lecturas"
+      title={
+        <>
+          Retoma tus{' '}
+          <Text className="font-display-it text-accent-text">lecturas</Text>
+        </>
+      }
       description="Escribe el correo de tu cuenta. Te enviaremos un enlace para elegir una contraseña nueva."
     >
-      <AuthField
-        label="Correo"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="tu@correo.com"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        textContentType="username"
-        autoComplete="email"
-      />
-      {error && (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="font-body text-error text-xs mb-4"
-        >
-          {error.message}
-        </Text>
-      )}
-      <PrimaryButton
-        disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}
-        loading={isPending}
-        onPress={() => request({ email: email.trim() })}
-      >
-        Enviar enlace
-      </PrimaryButton>
-      <Link href="/(auth)/login" replace asChild>
-        <Pressable className="min-h-12 items-center justify-center mt-4">
-          <Text className="font-body-md text-text text-xs">
-            Volver a iniciar sesión
-          </Text>
-        </Pressable>
-      </Link>
+      <View className="gap-3">
+        <AuthErrorBanner
+          message={request.error?.message}
+          occurrence={request.submittedAt}
+        />
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <AuthField
+              ref={field.ref}
+              label="Correo"
+              icon={Mail}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              placeholder="tu@correo.com"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              autoComplete="email"
+              returnKeyType="send"
+              onSubmitEditing={submit}
+            />
+          )}
+        />
+        <PrimaryButton loading={request.isPending} onPress={submit}>
+          Enviar enlace
+        </PrimaryButton>
+        <AuthLink href="/(auth)/login" replace>
+          Volver a iniciar sesión
+        </AuthLink>
+      </View>
     </AuthPage>
   )
 }

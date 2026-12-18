@@ -2,35 +2,57 @@
 name: Lexa
 description: Biblioteca personal y comunidad de lectura con una calma editorial.
 colors:
-  accent: '#C4783A'
+  light-bg: '#FAF7F2'
+  light-surface: '#FFFFFF'
+  light-sr: '#F1EAE0'
+  light-sh: '#E4DACD'
+  light-border: '#B5ABA0'
+  light-borderSubtle: '#DDD4C8'
+  light-text: '#181411'
+  light-t2: '#5F564D'
+  light-t3: '#756B61'
+  light-accent: '#B85D2A'
+  light-accentText: '#9A481B'
+  light-onAccent: '#FFFDF9'
+  light-error: '#B92B27'
+  light-errorBg: '#FCECEB'
+  light-success: '#25704B'
+  light-successBg: '#E7F4EC'
+  light-warning: '#9A6700'
+  light-controlBorder: '#8D8277'
+  light-accentSolid: '#AD5525'
+  dark-bg: '#110E0B'
+  dark-surface: '#1B1713'
+  dark-sr: '#25201A'
+  dark-sh: '#312B24'
+  dark-border: '#595149'
+  dark-borderSubtle: '#332D26'
+  dark-text: '#F4EFE6'
+  dark-t2: '#A99F93'
+  dark-t3: '#8F857A'
+  dark-accent: '#D9884B'
+  dark-accentText: '#E59A60'
+  dark-onAccent: '#14100C'
+  dark-error: '#F06A6A'
+  dark-errorBg: '#2D1817'
+  dark-success: '#67C58E'
+  dark-successBg: '#172B20'
+  dark-warning: '#E6B84C'
+  dark-controlBorder: '#776D63'
+  dark-accentSolid: '#D9884B'
   star: '#E8C05A'
-  light-bg: '#F5F0EA'
-  light-surface: '#EBE5DE'
-  light-raised: '#E0D9D1'
-  light-text: '#1A1512'
-  dark-bg: '#100D0A'
-  dark-surface: '#1C1815'
-  dark-raised: '#252118'
-  dark-text: '#F0EAE2'
-  border-light: '#C2BAB0'
-  border-dark: '#35302B'
-  muted-light: '#685E55'
-  muted-dark: '#9E9488'
-  success: '#5CAF7E'
-  error: '#C43A3A'
-  warning: '#C49A20'
   status-reading: '#4A96B8'
   status-want: '#8A6CD8'
   status-abandoned: '#787068'
 typography:
   display:
-    fontFamily: 'Playfair Display, Georgia, serif'
+    fontFamily: 'Newsreader, Georgia, serif'
     fontSize: '30px'
     fontWeight: 600
     lineHeight: '38px'
     letterSpacing: '-0.02em'
   headline:
-    fontFamily: 'Playfair Display, Georgia, serif'
+    fontFamily: 'Newsreader, Georgia, serif'
     fontSize: '26px'
     fontWeight: 600
     lineHeight: '32px'
@@ -63,19 +85,19 @@ spacing:
   xxl: '32px'
 components:
   button-primary:
-    backgroundColor: '{colors.accent}'
-    textColor: '#FFFFFF'
+    backgroundColor: '{colors.light-accentSolid}'
+    textColor: '{colors.light-onAccent}'
     typography: '{typography.label}'
     rounded: '{rounded.md}'
     padding: '15px 24px'
   chip-selected:
-    backgroundColor: '{colors.light-raised}'
-    textColor: '{colors.accent}'
+    backgroundColor: '{colors.light-sr}'
+    textColor: '{colors.light-accentText}'
     rounded: '{rounded.full}'
     padding: '6px 14px'
   tab-navigation:
     backgroundColor: '{colors.light-surface}'
-    textColor: '{colors.muted-light}'
+    textColor: '{colors.light-t2}'
     height: '56px'
 ---
 
@@ -101,6 +123,30 @@ La calidez viene de los neutros tierra, de la tipografía editorial y de las por
 
 La paleta es una escala de papel, madera y tinta. Se mantiene estable entre temas, cambiando la luminosidad de sus superficies, mientras el terracota conserva su papel de acción principal.
 
+| Token           | Claro     | Oscuro    |
+| --------------- | --------- | --------- |
+| `bg`            | `#FAF7F2` | `#110E0B` |
+| `surface`       | `#FFFFFF` | `#1B1713` |
+| `sr`            | `#F1EAE0` | `#25201A` |
+| `sh`            | `#E4DACD` | `#312B24` |
+| `border`        | `#B5ABA0` | `#595149` |
+| `borderSubtle`  | `#DDD4C8` | `#332D26` |
+| `text`          | `#181411` | `#F4EFE6` |
+| `t2`            | `#5F564D` | `#A99F93` |
+| `t3`            | `#756B61` | `#8F857A` |
+| `accent`        | `#B85D2A` | `#D9884B` |
+| `accentText`    | `#9A481B` | `#E59A60` |
+| `onAccent`      | `#FFFDF9` | `#14100C` |
+| `error`         | `#B92B27` | `#F06A6A` |
+| `errorBg`       | `#FCECEB` | `#2D1817` |
+| `success`       | `#25704B` | `#67C58E` |
+| `successBg`     | `#E7F4EC` | `#172B20` |
+| `warning`       | `#9A6700` | `#E6B84C` |
+| `controlBorder` | `#8D8277` | `#776D63` |
+| `accentSolid`   | `#AD5525` | `#D9884B` |
+
+Los bordes interactivos de Auth usan `controlBorder` para alcanzar 3:1 sobre el fondo y la superficie de cada tema. La acción primaria combina `accentSolid` con `onAccent` para alcanzar 4.5:1. `accent` identifica el foco y `accentText` mantiene el contraste de los enlaces y de la palabra destacada en los títulos.
+
 ### Primary
 
 - **Terracota de lectura**: se usa para la acción primaria, selección actual, vínculos de énfasis y confirmaciones de interacción. Nunca debe ocupar grandes áreas de una pantalla.
@@ -125,18 +171,32 @@ La paleta es una escala de papel, madera y tinta. Se mantiene estable entre tema
 
 ## Typography
 
-**Display Font:** Playfair Display (Georgia, serif)
+**Display Font:** Newsreader (Georgia, serif)
 **Body Font:** DM Sans (system-ui, sans-serif)
 
-**Character:** Playfair Display aporta el ritmo de una cubierta o una página impresa. DM Sans mantiene la interfaz directa y legible. La serif nunca se usa en botones, campos, navegación ni datos densos.
+**Character:** Newsreader aporta el ritmo de una cubierta o una página impresa. DM Sans mantiene la interfaz directa y legible. La serif nunca se usa en botones, campos, navegación ni datos densos.
+
+### Escala de Auth
+
+| Token          | Tamaño e interlínea | Familia                             |
+| -------------- | ------------------- | ----------------------------------- |
+| `auth-caption` | 12 / 17 px          | DM Sans                             |
+| `auth-label`   | 13 / 18 px          | DM Sans 600, espaciado -0.005 em    |
+| `auth-sub`     | 14.5 / 21 px        | DM Sans                             |
+| `auth-cta`     | 15.5 / 20 px        | DM Sans 600                         |
+| `auth-input`   | 16 / 22 px          | DM Sans                             |
+| `auth-title`   | 31 / 35 px          | Newsreader 500, espaciado -0.025 em |
+| `auth-hero`    | 36 / 40 px          | Newsreader 500, espaciado -0.025 em |
+
+Auth usa una columna con scroll por debajo de 1024 px. Desde 1024 px el panel editorial ocupa la mitad de la pantalla y la columna del formulario mide hasta 400 px. Las portadas decorativas quedan fuera del árbol de accesibilidad y las animaciones respetan la preferencia de movimiento reducido.
 
 ### Hierarchy
 
-- **Display**: Playfair Display semibold, para títulos de pantalla, nombres de libros destacados y encabezados de bloques editoriales.
-- **Headline**: Playfair Display semibold, para títulos de secciones y tarjetas con protagonismo.
+- **Display**: Newsreader semibold, para títulos de pantalla, nombres de libros destacados y encabezados de bloques editoriales.
+- **Headline**: Newsreader semibold, para títulos de secciones y tarjetas con protagonismo.
 - **Body**: DM Sans regular, para descripciones, reseñas, campos y contenido funcional. El mínimo funcional es 16 px; las etiquetas críticas no deben reducirse por debajo de ese tamaño.
 - **Label**: DM Sans semibold, para botones, pestañas, chips y acciones. Las mayúsculas se permiten solo en rótulos muy cortos, nunca en párrafos ni acciones extensas.
-- **Book title**: puede usar Playfair Display en cursiva cuando se cite dentro de una actividad o reseña; debe conservar contraste y truncarse con cuidado.
+- **Book title**: puede usar Newsreader en cursiva cuando se cite dentro de una actividad o reseña; debe conservar contraste y truncarse con cuidado.
 
 **The Editorial Boundary Rule.** La tipografía editorial narra y presenta libros. La tipografía sans permite actuar. No se intercambian esos papeles.
 

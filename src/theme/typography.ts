@@ -39,3 +39,29 @@ export const letterSpacing = {
   wider: 0.1,
   widest: 0.16
 } as const
+
+// Escala semántica de Auth para estilos nativos que no usan clases.
+export const authTypography = {
+  caption: { fontSize: 12, lineHeight: 17 },
+  label: {
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: -0.065,
+    fontFamily: fontFamily.sansSemiBold
+  },
+  sub: { fontSize: 14.5, lineHeight: 21 },
+  cta: { fontSize: 15.5, lineHeight: 20, fontFamily: fontFamily.sansSemiBold },
+  input: { fontSize: 16, lineHeight: 22 },
+  title: {
+    fontSize: 31,
+    lineHeight: 35,
+    letterSpacing: -0.775,
+    fontFamily: 'Newsreader_500Medium'
+  },
+  hero: {
+    fontSize: 36,
+    lineHeight: 40,
+    letterSpacing: -0.9,
+    fontFamily: 'Newsreader_500Medium'
+  }
+} as const

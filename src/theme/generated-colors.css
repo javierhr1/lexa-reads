@@ -1,19 +1,26 @@
 /* Este archivo se genera desde src/theme/tokens.json. No editar manualmente. */
 @layer base {
   :root {
-    --color-bg: 245 240 234;
-    --color-surface: 235 229 222;
-    --color-sr: 224 217 209;
-    --color-sh: 213 206 197;
-    --color-border: 194 186 176;
-    --color-text: 26 21 18;
-    --color-t2: 104 94 85;
-    --color-t3: 116 106 97;
-    --color-accent: 196 120 58;
+    --color-bg: 250 247 242;
+    --color-surface: 255 255 255;
+    --color-sr: 241 234 224;
+    --color-sh: 228 218 205;
+    --color-border: 181 171 160;
+    --color-border-subtle: 221 212 200;
+    --color-text: 24 20 17;
+    --color-t2: 95 86 77;
+    --color-t3: 117 107 97;
+    --color-accent: 184 93 42;
+    --color-accent-text: 154 72 27;
+    --color-on-accent: 255 253 249;
+    --color-error: 185 43 39;
+    --color-error-bg: 252 236 235;
+    --color-success: 37 112 75;
+    --color-success-bg: 231 244 236;
+    --color-warning: 154 103 0;
+    --color-control-border: 141 130 119;
+    --color-accent-solid: 173 85 37;
     --color-star: 232 192 90;
-    --color-error: 196 58 58;
-    --color-warning: 196 154 32;
-    --color-success: 92 175 126;
     --color-status-reading: 74 150 184;
     --color-status-read: 92 175 126;
     --color-status-want: 138 108 216;
@@ -21,13 +28,24 @@
   }
 
   .dark {
-    --color-bg: 16 13 10;
-    --color-surface: 28 24 21;
-    --color-sr: 37 33 24;
-    --color-sh: 45 41 34;
-    --color-border: 53 48 43;
-    --color-text: 240 234 226;
-    --color-t2: 158 148 136;
-    --color-t3: 134 125 116;
+    --color-bg: 17 14 11;
+    --color-surface: 27 23 19;
+    --color-sr: 37 32 26;
+    --color-sh: 49 43 36;
+    --color-border: 89 81 73;
+    --color-border-subtle: 51 45 38;
+    --color-text: 244 239 230;
+    --color-t2: 169 159 147;
+    --color-t3: 143 133 122;
+    --color-accent: 217 136 75;
+    --color-accent-text: 229 154 96;
+    --color-on-accent: 20 16 12;
+    --color-error: 240 106 106;
+    --color-error-bg: 45 24 23;
+    --color-success: 103 197 142;
+    --color-success-bg: 23 43 32;
+    --color-warning: 230 184 76;
+    --color-control-border: 119 109 99;
+    --color-accent-solid: 217 136 75;
   }
 }

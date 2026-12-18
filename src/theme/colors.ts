@@ -3,25 +3,47 @@ import { useThemeStore } from '~/stores/theme.store'
 
 // Valores para StyleSheet.create() o cuando no hay acceso a clases NativeWind.
 export const rawDark = {
-  bg: '#100D0A',
-  surface: '#1C1815',
-  sr: '#252118',
-  sh: '#2D2922',
-  border: '#35302B',
-  text: '#F0EAE2',
-  t2: '#9E9488',
-  t3: '#867D74'
+  bg: '#110E0B',
+  surface: '#1B1713',
+  sr: '#25201A',
+  sh: '#312B24',
+  border: '#595149',
+  borderSubtle: '#332D26',
+  text: '#F4EFE6',
+  t2: '#A99F93',
+  t3: '#8F857A',
+  accent: '#D9884B',
+  accentText: '#E59A60',
+  onAccent: '#14100C',
+  error: '#F06A6A',
+  errorBg: '#2D1817',
+  success: '#67C58E',
+  successBg: '#172B20',
+  warning: '#E6B84C',
+  controlBorder: '#776D63',
+  accentSolid: '#D9884B'
 } as const
 
 export const rawLight = {
-  bg: '#F5F0EA',
-  surface: '#EBE5DE',
-  sr: '#E0D9D1',
-  sh: '#D5CEC5',
-  border: '#C2BAB0',
-  text: '#1A1512',
-  t2: '#685E55',
-  t3: '#746A61'
+  bg: '#FAF7F2',
+  surface: '#FFFFFF',
+  sr: '#F1EAE0',
+  sh: '#E4DACD',
+  border: '#B5ABA0',
+  borderSubtle: '#DDD4C8',
+  text: '#181411',
+  t2: '#5F564D',
+  t3: '#756B61',
+  accent: '#B85D2A',
+  accentText: '#9A481B',
+  onAccent: '#FFFDF9',
+  error: '#B92B27',
+  errorBg: '#FCECEB',
+  success: '#25704B',
+  successBg: '#E7F4EC',
+  warning: '#9A6700',
+  controlBorder: '#8D8277',
+  accentSolid: '#AD5525'
 } as const
 
 // Colores semánticos que no cambian entre tema claro y oscuro.
@@ -33,10 +55,6 @@ export const fixed = {
     rose: '#B8445A'
   },
   star: '#E8C05A',
-  error: '#C43A3A',
-  warning: '#C49A20',
-  success: '#5CAF7E',
-  onAccent: '#FFFFFF',
   cover: {
     ink: '#F0EAE2',
     backgrounds: [
@@ -69,13 +87,14 @@ export const fixed = {
   }
 } as const
 
-export type AppColors = typeof rawDark & typeof fixed
+export type AppColors = typeof rawDark &
+  Omit<typeof fixed, keyof typeof rawDark>
 
 // Devuelve la paleta del tema activo junto con los colores semánticos fijos.
 export function useColors(): AppColors {
   const scheme = useThemeStore((state) => state.scheme)
   const raw = scheme === 'dark' ? rawDark : rawLight
-  return { ...raw, ...fixed } as AppColors
+  return { ...fixed, ...raw } as AppColors
 }
 
 // Convierte un hexadecimal en rgba para usar transparencias sin duplicar colores.

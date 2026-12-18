@@ -19,6 +19,13 @@ module.exports = {
         t2: 'rgb(var(--color-t2)      / <alpha-value>)',
         t3: 'rgb(var(--color-t3)      / <alpha-value>)',
         accent: 'rgb(var(--color-accent)  / <alpha-value>)',
+        'accent-text': 'rgb(var(--color-accent-text) / <alpha-value>)',
+        'accent-solid': 'rgb(var(--color-accent-solid) / <alpha-value>)',
+        'on-accent': 'rgb(var(--color-on-accent) / <alpha-value>)',
+        'border-subtle': 'rgb(var(--color-border-subtle) / <alpha-value>)',
+        'control-border': 'rgb(var(--color-control-border) / <alpha-value>)',
+        'error-bg': 'rgb(var(--color-error-bg) / <alpha-value>)',
+        'success-bg': 'rgb(var(--color-success-bg) / <alpha-value>)',
         star: 'rgb(var(--color-star)    / <alpha-value>)',
 
         // Feedback — se resuelve desde las variables generadas por tokens.json
@@ -37,9 +44,10 @@ module.exports = {
 
       fontFamily: {
         // Display — fuente de títulos y headings
-        display: ['PlayfairDisplay_400Regular', 'serif'],
-        'display-i': ['PlayfairDisplay_400Regular_Italic', 'serif'],
-        'display-sb': ['PlayfairDisplay_600SemiBold', 'serif'],
+        display: ['Newsreader_500Medium', 'serif'],
+        'display-it': ['Newsreader_500Medium_Italic', 'serif'],
+        'display-i': ['Newsreader_400Regular_Italic', 'serif'],
+        'display-sb': ['Newsreader_600SemiBold', 'serif'],
         'display-bold': ['PlayfairDisplay_700Bold', 'serif'],
 
         // Body — fuente de texto corriente
@@ -51,6 +59,22 @@ module.exports = {
       },
 
       fontSize: {
+        'auth-caption': ['12px', { lineHeight: '17px' }],
+        'auth-label': [
+          '13px',
+          { lineHeight: '18px', letterSpacing: '-0.005em' }
+        ],
+        'auth-sub': ['14.5px', { lineHeight: '21px' }],
+        'auth-cta': ['15.5px', { lineHeight: '20px' }],
+        'auth-input': ['16px', { lineHeight: '22px' }],
+        'auth-title': [
+          '31px',
+          { lineHeight: '35px', letterSpacing: '-0.025em' }
+        ],
+        'auth-hero': [
+          '36px',
+          { lineHeight: '40px', letterSpacing: '-0.025em' }
+        ],
         xs: [16, { lineHeight: '20px' }],
         sm: [18, { lineHeight: '24px' }],
         base: [20, { lineHeight: '28px' }],
