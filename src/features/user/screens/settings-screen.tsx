@@ -1,6 +1,13 @@
+import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
-import { ChevronLeft, Monitor, Moon, Sun } from 'lucide-react-native'
-import { useState } from 'react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Monitor,
+  Moon,
+  Sun
+} from 'lucide-react-native'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
@@ -11,8 +18,10 @@ import {
   View
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { SettingsItem } from '~/features/user/components/SettingsItem'
-import { SettingsSection } from '~/features/user/components/SettingsSection'
+import { Avatar } from '~/components/ui/Avatar'
+import { Button } from '~/components/ui/Button'
+import { useLogout } from '~/features/auth/hooks/useLogout'
+import { hapticSelection } from '~/features/auth/utils/haptics'
 import { SettingsToggle } from '~/features/user/components/SettingsToggle'
 import { useAccountDeletion } from '~/features/user/hooks/useAccountDeletion'
 import { useBlockedUsers } from '~/features/user/hooks/useBlockedUsers'
@@ -20,17 +29,11 @@ import { useMe } from '~/features/user/hooks/useMe'
 import { useReadingGoal } from '~/features/user/hooks/useReadingGoal'
 import { useUpdateProfile } from '~/features/user/hooks/useUpdateProfile'
 import { useUpdateReadingGoal } from '~/features/user/hooks/useUpdateReadingGoal'
-import { useLogout } from '~/features/auth/hooks/useLogout'
-import { type ThemeMode, useThemeStore } from '~/stores/theme.store'
-import { useExportUserData } from '../hooks/useExportUserData'
-import { Avatar } from '~/components/ui/Avatar'
+import { type AppLanguage, resolveLanguage, setAppLanguage } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
+import { type ThemeMode, useThemeStore } from '~/stores/theme.store'
 import { useColors } from '~/theme/colors'
-
-const alpha = (hex: string, op: number) => {
-  const n = parseInt(hex.replace('#', ''), 16)
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${op})`
-}
+import { useExportUserData } from '../hooks/useExportUserData'
 
 // URLs de documentos legales — fuente en public/legal/, publicar en el dominio.
 const PRIVACY_URL = 'https://lexareads.app/privacy'
@@ -46,6 +49,107 @@ const THEME_OPTIONS: { mode: ThemeMode; labelKey: string; Icon: typeof Sun }[] =
     { mode: 'dark', labelKey: 'settings.themeDark', Icon: Moon }
   ]
 
+const LANGUAGE_OPTIONS: { lang: AppLanguage; labelKey: string }[] = [
+  { lang: 'es', labelKey: 'settings.languageEs' },
+  { lang: 'en', labelKey: 'settings.languageEn' }
+]
+
+// Agrupa filas de ajustes con un título editorial discreto y líneas divisoras finas.
+function EditorialSection({
+  title,
+  children
+}: {
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <View className="mt-8">
+      <Text
+        accessibilityRole="header"
+        className="font-display-md text-[17px] leading-[22px] text-t2 pb-2.5 border-b border-border-subtle"
+      >
+        {title}
+      </Text>
+      <View>{children}</View>
+    </View>
+  )
+}
+
+// Presenta una fila arquitectónica sobre la superficie base con área táctil accesible.
+function EditorialRow({
+  label,
+  subtitle,
+  trailing,
+  onPress,
+  danger = false,
+  separator = true
+}: {
+  label: string
+  subtitle?: string
+  trailing?: ReactNode
+  onPress?: () => void
+  danger?: boolean
+  separator?: boolean
+}) {
+  const c = useColors()
+  const content = (
+    <>
+      <View className="flex-1 min-w-0">
+        <Text
+          className={cn(
+            'font-body-md text-[15px] leading-[21px]',
+            danger ? 'text-error' : 'text-text'
+          )}
+        >
+          {label}
+        </Text>
+        {subtitle ? (
+          <Text className="font-body text-[14px] leading-[20px] text-t2 mt-0.5">
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {trailing !== undefined ? (
+        trailing
+      ) : onPress ? (
+        <ChevronRight
+          size={18}
+          color={danger ? c.error : c.t3}
+          strokeWidth={1.6}
+          aria-hidden={true}
+        />
+      ) : null}
+    </>
+  )
+
+  const rowClassName = cn(
+    'min-h-[56px] flex-row items-center gap-4 py-3.5',
+    separator && 'border-b border-border-subtle'
+  )
+
+  if (!onPress) {
+    return <View className={rowClassName}>{content}</View>
+  }
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      className={cn(
+        rowClassName,
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+        danger
+          ? 'hover:bg-error-bg/60 active:bg-error-bg'
+          : 'hover:bg-sr/60 active:bg-sr'
+      )}
+    >
+      {content}
+    </Pressable>
+  )
+}
+
+// Centraliza cuenta, apariencia, idioma, privacidad, legal y acciones críticas del lector.
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
@@ -76,10 +180,12 @@ export default function SettingsScreen() {
   } = useAccountDeletion()
 
   const blockedCount = blockedUsers.length
+  const activeLanguage = resolveLanguage(i18n.resolvedLanguage ?? i18n.language)
+  const appVersion = Constants.expoConfig?.version ?? '1.0.1'
 
   const scheduledDate = deletionRequest?.scheduled_delete_at
     ? new Date(deletionRequest.scheduled_delete_at).toLocaleDateString(
-        i18n.language,
+        activeLanguage,
         {
           day: 'numeric',
           month: 'long',
@@ -88,371 +194,413 @@ export default function SettingsScreen() {
       )
     : null
 
+  // Permite volver al perfil también cuando Ajustes se abre desde un enlace directo.
+  function handleBack() {
+    if (router.canGoBack()) router.back()
+    else router.replace('/(tabs)/profile')
+  }
+
+  // Cambia el tema activo y ofrece respuesta táctil discreta en dispositivos compatibles.
+  function handleSelectTheme(nextMode: ThemeMode) {
+    if (nextMode === mode) return
+    void hapticSelection()
+    setMode(nextMode)
+  }
+
+  // Aplica y persiste el idioma elegido para actualizar la interfaz al instante.
+  function handleSelectLanguage(nextLanguage: AppLanguage) {
+    if (nextLanguage === activeLanguage) return
+    void hapticSelection()
+    void setAppLanguage(nextLanguage)
+  }
+
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
-      <View className="px-4 py-2.5 flex-row items-center gap-2 border-b border-border">
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          className="h-12 w-12 items-center justify-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <ChevronLeft size={24} color={c.t3} strokeWidth={1.6} />
-        </Pressable>
-        <Text className="font-display-sb text-xl text-text tracking-tight">
-          {t('settings.title')}
-        </Text>
+      <View className="border-b border-border-subtle bg-bg">
+        <View className="w-full max-w-[680px] self-center flex-row items-center gap-2 px-4 py-2.5">
+          <Pressable
+            onPress={handleBack}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+            className="h-11 w-11 -ml-1.5 items-center justify-center rounded-md hover:bg-sr active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <ChevronLeft
+              size={22}
+              color={c.text}
+              strokeWidth={1.7}
+              aria-hidden={true}
+            />
+          </Pressable>
+          <Text
+            accessibilityRole="header"
+            className="font-display-sb text-[24px] leading-[30px] text-text tracking-tight"
+          >
+            {t('settings.title')}
+          </Text>
+        </View>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: 48,
-          width: '100%',
-          maxWidth: 720,
-          alignSelf: 'center'
+          paddingBottom: Math.max(insets.bottom, 24) + 32
         }}
       >
-        {me ? (
-          <View className="mx-4 mt-6 p-4 rounded-card bg-sr flex-row items-center gap-4">
-            <Avatar
-              neutral
-              displayName={me.display_name}
-              username={me.username}
-              avatarUrl={me.avatar_url}
-              size={56}
-            />
-            <View className="flex-1 gap-1">
-              <Text className="font-display-sb text-lg text-text">
-                {me.display_name}
-              </Text>
-              <Text className="font-body text-sm text-t2">@{me.username}</Text>
-            </View>
-          </View>
-        ) : null}
-        {/* ── Cuenta ── */}
-        <SettingsSection title={t('settings.account')}>
-          <SettingsItem
-            label={t('settings.editProfile')}
-            subtitle={t('settings.editProfileSub')}
-            onPress={() => router.push('/edit-profile' as any)}
-          />
-          <SettingsItem
-            label={t('settings.readingGoal')}
-            subtitle={t('settings.readingGoalSub', {
-              count: currentGoal,
-              year: goalYear
-            })}
-            onPress={() => {
-              setGoalVal(goalData?.goal ?? 12)
-              setShowGoal((s) => !s)
-            }}
-            separator={!showGoal}
-          />
-          {showGoal && (
-            <View className="p-4 bg-sr border-b border-border">
-              <Text className="text-xs font-body text-t2 text-center mb-3.5">
-                {t('settings.booksToReadIn', { year: goalYear })}
-              </Text>
-              <View className="flex-row items-center justify-center gap-4.5 mb-3.5">
-                <Pressable
-                  onPress={() =>
-                    setGoalVal((g) => Math.max(1, (g ?? currentGoal) - 5))
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={t('settings.reduceGoal')}
-                  className="h-12 w-12 rounded-full bg-sh border border-border items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <Text className="text-lg font-body text-text">−</Text>
-                </Pressable>
-                <Text className="font-display-sb text-accent text-center text-[42px] min-w-[70px] leading-[44px]">
-                  {currentGoal}
-                </Text>
-                <Pressable
-                  onPress={() =>
-                    setGoalVal((g) => Math.min(365, (g ?? currentGoal) + 5))
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={t('settings.increaseGoal')}
-                  className="h-12 w-12 rounded-full bg-sh border border-border items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <Text className="text-lg font-body text-text">+</Text>
-                </Pressable>
-              </View>
-              <Pressable
-                onPress={() => {
-                  updateGoal.mutate(currentGoal, {
-                    onSuccess: () => setShowGoal(false)
-                  })
-                }}
-                disabled={updateGoal.isPending}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: updateGoal.isPending }}
-                className="min-h-12 py-2.5 rounded-md items-center justify-center bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-text"
-              >
-                {updateGoal.isPending ? (
-                  <ActivityIndicator size="small" color={c.onAccent} />
-                ) : (
-                  <Text
-                    className="text-xs font-body-sb"
-                    style={{ color: c.onAccent }}
-                  >
-                    {t('common.save')}
-                  </Text>
-                )}
-              </Pressable>
-              {updateGoal.isError && (
-                <Text
-                  accessibilityRole="alert"
-                  className="mt-2 font-body text-xs text-text"
-                >
-                  {t('settings.goalSaveError')}
-                </Text>
-              )}
-            </View>
-          )}
-          <SettingsItem
-            label={t('settings.changePassword')}
-            onPress={() => router.push('/change-password' as any)}
-            separator={false}
-          />
-        </SettingsSection>
-
-        {/* ── Apariencia ── */}
-        <SettingsSection title={t('settings.appearance')}>
-          <View className="p-3">
-            <Text className="text-sm font-body-md text-text mb-2.5">
-              {t('settings.theme')}
-            </Text>
-            <View className="flex-row rounded-sm bg-sh p-1">
-              {THEME_OPTIONS.map(({ mode: m, labelKey, Icon }) => {
-                const active = mode === m
-                const label = t(labelKey)
-                return (
-                  <Pressable
-                    key={m}
-                    onPress={() => setMode(m)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('settings.themeNamed', {
-                      name: label
-                    })}
-                    accessibilityState={{ selected: active }}
-                    aria-selected={active}
-                    className={cn(
-                      'min-h-12 flex-1 flex-row items-center justify-center gap-1.5 py-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-text',
-                      active ? 'bg-accent' : 'bg-transparent'
-                    )}
-                  >
-                    <Icon
-                      size={14}
-                      color={active ? c.onAccent : c.t3}
-                      strokeWidth={1.8}
-                    />
-                    <Text
-                      className={cn(
-                        'text-xs font-body-sb',
-                        active ? 'text-text' : 'text-t3'
-                      )}
-                      style={active ? { color: c.onAccent } : undefined}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
-          </View>
-        </SettingsSection>
-
-        {/* ── Notificaciones ── */}
-        <SettingsSection title={t('settings.notifications')}>
-          <SettingsItem
-            label={t('settings.manageNotifications')}
-            subtitle={t('settings.manageNotificationsSub')}
-            onPress={() => router.push('/settings-notifications' as any)}
-            separator={false}
-          />
-        </SettingsSection>
-
-        {/* ── Privacidad ── */}
-        <SettingsSection title={t('settings.privacy')}>
-          <SettingsItem
-            label={t('settings.privateAccount')}
-            subtitle={
-              privateOn ? t('settings.privateOn') : t('settings.privateOff')
-            }
-            trailing={
-              <SettingsToggle
-                label={t('settings.privateAccount')}
-                on={privateOn}
-                onChange={(val) => updateProfile.mutate({ is_private: val })}
-                disabled={updateProfile.isPending || !me}
+        <View className="w-full max-w-[680px] self-center px-5">
+          {me ? (
+            <View className="py-6 border-b border-border-subtle flex-row items-center gap-4">
+              <Avatar
+                neutral
+                displayName={me.display_name}
+                username={me.username}
+                avatarUrl={me.avatar_url}
+                size={52}
               />
-            }
-          />
-          {updateProfile.isError && (
-            <Text
-              accessibilityRole="alert"
-              className="px-4 pb-3 font-body text-xs text-text"
-            >
-              {t('settings.privacySaveError')}
-            </Text>
-          )}
-          <SettingsItem
-            label={t('settings.blockedUsers')}
-            subtitle={
-              blockedCount > 0
-                ? t('settings.blockedCount', { count: blockedCount })
-                : t('settings.noBlocked')
-            }
-            onPress={() => router.push('/blocked-users' as any)}
-          />
-          <SettingsItem
-            label={t('settings.exportData')}
-            subtitle={t('settings.exportDataSub')}
-            onPress={() => exportData.mutate()}
-            trailing={
-              exportData.isPending ? (
-                <ActivityIndicator size="small" color={c.t3} />
-              ) : undefined
-            }
-          />
-          <SettingsItem
-            label={t('settings.deleteAccount')}
-            danger
-            onPress={() => setShowDelete((s) => !s)}
-            separator={false}
-          />
-        </SettingsSection>
+              <View className="flex-1 min-w-0 gap-0.5">
+                <Text
+                  className="font-display-sb text-[20px] leading-[26px] text-text"
+                  numberOfLines={1}
+                >
+                  {me.display_name}
+                </Text>
+                <Text
+                  className="font-body text-[14px] leading-[20px] text-t2"
+                  numberOfLines={1}
+                >
+                  @{me.username}
+                </Text>
+              </View>
+            </View>
+          ) : null}
 
-        {/* Eliminación de cuenta */}
-        {showDelete && (
-          <View
-            className="mx-4 mt-2.5 p-3.5 rounded-md border"
-            style={{
-              backgroundColor: alpha(c.error, 0.07),
-              borderColor: alpha(c.error, 0.22)
-            }}
-          >
-            {deletionRequest ? (
-              /* Ya hay una solicitud pendiente */
-              <>
-                <Text className="text-xs font-body-sb text-error mb-1.5">
-                  {t('settings.deletionScheduled')}
+          {/* ── Cuenta ── */}
+          <EditorialSection title={t('settings.account')}>
+            <EditorialRow
+              label={t('settings.editProfile')}
+              subtitle={t('settings.editProfileSub')}
+              onPress={() => router.push('/edit-profile' as any)}
+            />
+            <EditorialRow
+              label={t('settings.readingGoal')}
+              subtitle={t('settings.readingGoalSub', {
+                count: currentGoal,
+                year: goalYear
+              })}
+              onPress={() => {
+                setGoalVal(goalData?.goal ?? 12)
+                setShowGoal((s) => !s)
+              }}
+              separator={!showGoal}
+            />
+            {showGoal && (
+              <View className="py-5 px-4 bg-sr/60 border-b border-border-subtle">
+                <Text className="font-body text-[14px] leading-[20px] text-t2 text-center mb-4">
+                  {t('settings.booksToReadIn', { year: goalYear })}
                 </Text>
-                <Text className="text-xs font-body text-t2 mb-3">
-                  {t('settings.deletionScheduledBody', { date: scheduledDate })}
-                </Text>
-                <View className="flex-row gap-2">
-                  <Pressable
-                    onPress={() => setShowDelete(false)}
-                    className="flex-1 min-h-12 justify-center py-2.5 rounded-md bg-sh border border-border items-center"
-                  >
-                    <Text className="text-xs font-body-md text-text">
-                      {t('common.close')}
-                    </Text>
-                  </Pressable>
+                <View className="flex-row items-center justify-center gap-5 mb-5">
                   <Pressable
                     onPress={() =>
-                      cancelDeletion.mutate(deletionRequest.id, {
-                        onSuccess: () => setShowDelete(false)
-                      })
+                      setGoalVal((g) => Math.max(1, (g ?? currentGoal) - 5))
                     }
-                    disabled={cancelDeletion.isPending}
-                    className="flex-1 py-2.5 rounded-md items-center border"
-                    style={{
-                      backgroundColor: alpha(c.error, 0.12),
-                      borderColor: alpha(c.error, 0.32)
-                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('settings.reduceGoal')}
+                    className="h-12 w-12 rounded-full bg-surface border border-border-subtle items-center justify-center hover:bg-sh active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    {cancelDeletion.isPending ? (
-                      <ActivityIndicator size="small" color={c.error} />
-                    ) : (
-                      <Text className="text-xs font-body-sb text-error">
-                        {t('settings.cancelDeletion')}
-                      </Text>
-                    )}
+                    <Text className="text-lg font-body-md text-text">−</Text>
+                  </Pressable>
+                  <Text className="font-display-sb text-accent-text text-center text-[42px] min-w-[76px] leading-[46px] tabular-nums">
+                    {currentGoal}
+                  </Text>
+                  <Pressable
+                    onPress={() =>
+                      setGoalVal((g) => Math.min(365, (g ?? currentGoal) + 5))
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={t('settings.increaseGoal')}
+                    className="h-12 w-12 rounded-full bg-surface border border-border-subtle items-center justify-center hover:bg-sh active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <Text className="text-lg font-body-md text-text">+</Text>
                   </Pressable>
                 </View>
-              </>
-            ) : (
-              /* Sin solicitud — mostrar confirmación */
-              <>
-                <Text className="text-xs font-body-sb text-error mb-1.5">
-                  {t('settings.deleteConfirmTitle')}
-                </Text>
-                <Text className="text-xs font-body text-t2 mb-3">
-                  {t('settings.deleteConfirmBody')}
-                </Text>
-                <View className="flex-row gap-2">
-                  <Pressable
-                    onPress={() => setShowDelete(false)}
-                    className="flex-1 py-2.5 rounded-md bg-sh border border-border items-center"
+                <Button
+                  label={t('common.save')}
+                  loading={updateGoal.isPending}
+                  onPress={() => {
+                    updateGoal.mutate(currentGoal, {
+                      onSuccess: () => setShowGoal(false)
+                    })
+                  }}
+                />
+                {updateGoal.isError && (
+                  <Text
+                    accessibilityRole="alert"
+                    className="mt-3 font-body text-[14px] leading-[20px] text-error text-center"
                   >
-                    <Text className="text-xs font-body-md text-text">
-                      {t('common.cancel')}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => requestDeletion.mutate()}
-                    disabled={requestDeletion.isPending}
-                    className="flex-1 py-2.5 rounded-md items-center border"
-                    style={{
-                      backgroundColor: alpha(c.error, 0.12),
-                      borderColor: alpha(c.error, 0.32)
-                    }}
-                  >
-                    {requestDeletion.isPending ? (
-                      <ActivityIndicator size="small" color={c.error} />
-                    ) : (
-                      <Text className="text-xs font-body-sb text-error">
-                        {t('settings.requestDeletion')}
-                      </Text>
-                    )}
-                  </Pressable>
-                </View>
-              </>
+                    {t('settings.goalSaveError')}
+                  </Text>
+                )}
+              </View>
             )}
-          </View>
-        )}
+            <EditorialRow
+              label={t('settings.changePassword')}
+              onPress={() => router.push('/change-password' as any)}
+            />
+          </EditorialSection>
 
-        {/* ── Legal ── */}
-        <SettingsSection title={t('settings.legal')}>
-          <SettingsItem
-            label={t('settings.privacyPolicy')}
-            onPress={() => Linking.openURL(PRIVACY_URL)}
-          />
-          <SettingsItem
-            label={t('settings.termsOfService')}
-            onPress={() => Linking.openURL(TERMS_URL)}
-          />
-          <SettingsItem
-            label={t('settings.eula')}
-            onPress={() => Linking.openURL(EULA_URL)}
-          />
-          <SettingsItem
-            label={t('settings.communityGuidelines')}
-            onPress={() => Linking.openURL(COMMUNITY_URL)}
-          />
-          <SettingsItem
-            label={t('settings.ossLicenses')}
-            onPress={() => Linking.openURL(OSS_URL)}
-            separator={false}
-          />
-        </SettingsSection>
+          {/* ── Apariencia e idioma ── */}
+          <EditorialSection title={t('settings.appearance')}>
+            <View className="py-4 border-b border-border-subtle">
+              <Text className="font-body-md text-[15px] leading-[21px] text-text mb-3">
+                {t('settings.theme')}
+              </Text>
+              <View className="flex-row gap-1 rounded-[12px] border border-border-subtle bg-sr p-1">
+                {THEME_OPTIONS.map(({ mode: m, labelKey, Icon }) => {
+                  const active = mode === m
+                  const label = t(labelKey)
+                  return (
+                    <Pressable
+                      key={m}
+                      onPress={() => handleSelectTheme(m)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('settings.themeNamed', {
+                        name: label
+                      })}
+                      accessibilityState={{ selected: active }}
+                      aria-selected={active}
+                      className={cn(
+                        'min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-[9px] px-2.5 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                        active
+                          ? 'bg-surface dark:bg-sh border border-border-subtle'
+                          : 'bg-transparent hover:bg-sh/70 active:bg-sh'
+                      )}
+                    >
+                      <Icon
+                        size={15}
+                        color={active ? c.accentText : c.t2}
+                        strokeWidth={1.8}
+                        aria-hidden={true}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        className={cn(
+                          'text-[14px] leading-[18px]',
+                          active
+                            ? 'font-body-sb text-accent-text'
+                            : 'font-body-md text-t2'
+                        )}
+                      >
+                        {label}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+            </View>
 
-        {/* ── Sesión ── */}
-        <SettingsSection title={t('settings.session')}>
-          <SettingsItem
-            label={t('settings.logout')}
-            onPress={() => logout.mutate()}
-            separator={false}
-          />
-        </SettingsSection>
+            <View className="py-4 border-b border-border-subtle">
+              <Text className="font-body-md text-[15px] leading-[21px] text-text mb-3">
+                {t('settings.language')}
+              </Text>
+              <View className="flex-row gap-1 rounded-[12px] border border-border-subtle bg-sr p-1">
+                {LANGUAGE_OPTIONS.map(({ lang, labelKey }) => {
+                  const active = activeLanguage === lang
+                  const label = t(labelKey)
+                  return (
+                    <Pressable
+                      key={lang}
+                      onPress={() => handleSelectLanguage(lang)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('settings.languageNamed', {
+                        name: label
+                      })}
+                      accessibilityState={{ selected: active }}
+                      aria-selected={active}
+                      className={cn(
+                        'min-h-12 flex-1 flex-row items-center justify-center rounded-[9px] px-3 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                        active
+                          ? 'bg-surface dark:bg-sh border border-border-subtle'
+                          : 'bg-transparent hover:bg-sh/70 active:bg-sh'
+                      )}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        className={cn(
+                          'text-[14px] leading-[18px]',
+                          active
+                            ? 'font-body-sb text-accent-text'
+                            : 'font-body-md text-t2'
+                        )}
+                      >
+                        {label}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+            </View>
+          </EditorialSection>
 
-        <Text className="text-xs font-body text-t3 text-center pt-7">
-          lexa · v1.0.0
-        </Text>
+          {/* ── Notificaciones ── */}
+          <EditorialSection title={t('settings.notifications')}>
+            <EditorialRow
+              label={t('settings.manageNotifications')}
+              subtitle={t('settings.manageNotificationsSub')}
+              onPress={() => router.push('/settings-notifications' as any)}
+            />
+          </EditorialSection>
+
+          {/* ── Privacidad ── */}
+          <EditorialSection title={t('settings.privacy')}>
+            <EditorialRow
+              label={t('settings.privateAccount')}
+              subtitle={
+                privateOn ? t('settings.privateOn') : t('settings.privateOff')
+              }
+              separator={!updateProfile.isError}
+              trailing={
+                <SettingsToggle
+                  label={t('settings.privateAccount')}
+                  on={privateOn}
+                  onChange={(val) => updateProfile.mutate({ is_private: val })}
+                  disabled={updateProfile.isPending || !me}
+                />
+              }
+            />
+            {updateProfile.isError && (
+              <Text
+                accessibilityRole="alert"
+                className="pb-3.5 border-b border-border-subtle font-body text-[14px] leading-[20px] text-error"
+              >
+                {t('settings.privacySaveError')}
+              </Text>
+            )}
+            <EditorialRow
+              label={t('settings.blockedUsers')}
+              subtitle={
+                blockedCount > 0
+                  ? t('settings.blockedCount', { count: blockedCount })
+                  : t('settings.noBlocked')
+              }
+              onPress={() => router.push('/blocked-users' as any)}
+            />
+          </EditorialSection>
+
+          {/* ── Legal ── */}
+          <EditorialSection title={t('settings.legal')}>
+            <EditorialRow
+              label={t('settings.privacyPolicy')}
+              onPress={() => Linking.openURL(PRIVACY_URL)}
+            />
+            <EditorialRow
+              label={t('settings.termsOfService')}
+              onPress={() => Linking.openURL(TERMS_URL)}
+            />
+            <EditorialRow
+              label={t('settings.eula')}
+              onPress={() => Linking.openURL(EULA_URL)}
+            />
+            <EditorialRow
+              label={t('settings.communityGuidelines')}
+              onPress={() => Linking.openURL(COMMUNITY_URL)}
+            />
+            <EditorialRow
+              label={t('settings.ossLicenses')}
+              onPress={() => Linking.openURL(OSS_URL)}
+            />
+          </EditorialSection>
+
+          {/* ── Sesión y cuenta ── */}
+          <EditorialSection title={t('settings.session')}>
+            <EditorialRow
+              label={t('settings.exportData')}
+              subtitle={t('settings.exportDataSub')}
+              onPress={() => exportData.mutate()}
+              trailing={
+                exportData.isPending ? (
+                  <ActivityIndicator size="small" color={c.t2} />
+                ) : undefined
+              }
+            />
+            <EditorialRow
+              label={t('settings.logout')}
+              onPress={() => logout.mutate()}
+            />
+            <EditorialRow
+              label={t('settings.deleteAccount')}
+              danger
+              onPress={() => setShowDelete((s) => !s)}
+              separator={!showDelete}
+            />
+
+            {showDelete && (
+              <View className="mt-2 mb-3 p-4 rounded-[12px] bg-error-bg border border-error/25 gap-3">
+                {deletionRequest ? (
+                  <>
+                    <Text className="font-body-sb text-[15px] leading-[21px] text-error">
+                      {t('settings.deletionScheduled')}
+                    </Text>
+                    <Text className="font-body text-[14px] leading-[21px] text-t2">
+                      {t('settings.deletionScheduledBody', {
+                        date: scheduledDate
+                      })}
+                    </Text>
+                    <View className="flex-row gap-2.5 pt-1">
+                      <View className="flex-1">
+                        <Button
+                          label={t('common.close')}
+                          variant="secondary"
+                          onPress={() => setShowDelete(false)}
+                        />
+                      </View>
+                      <View className="flex-1">
+                        <Button
+                          label={t('settings.cancelDeletion')}
+                          variant="destructive"
+                          loading={cancelDeletion.isPending}
+                          onPress={() =>
+                            cancelDeletion.mutate(deletionRequest.id, {
+                              onSuccess: () => setShowDelete(false)
+                            })
+                          }
+                        />
+                      </View>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <Text className="font-body-sb text-[15px] leading-[21px] text-error">
+                      {t('settings.deleteConfirmTitle')}
+                    </Text>
+                    <Text className="font-body text-[14px] leading-[21px] text-t2">
+                      {t('settings.deleteConfirmBody')}
+                    </Text>
+                    <View className="flex-row gap-2.5 pt-1">
+                      <View className="flex-1">
+                        <Button
+                          label={t('common.cancel')}
+                          variant="secondary"
+                          onPress={() => setShowDelete(false)}
+                        />
+                      </View>
+                      <View className="flex-1">
+                        <Button
+                          label={t('settings.requestDeletion')}
+                          variant="destructive"
+                          loading={requestDeletion.isPending}
+                          onPress={() => requestDeletion.mutate()}
+                        />
+                      </View>
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
+          </EditorialSection>
+
+          <Text className="font-body text-[14px] leading-[20px] text-t3 text-center pt-10">
+            lexa · v{appVersion}
+          </Text>
+        </View>
       </ScrollView>
     </View>
   )

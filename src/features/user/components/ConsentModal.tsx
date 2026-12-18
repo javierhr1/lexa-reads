@@ -1,28 +1,17 @@
+import { Bell, Mail } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  View
-} from 'react-native'
+import { Modal, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Bell, Mail } from 'lucide-react-native'
+import { Button } from '~/components/ui/Button'
 import {
   useNotificationPreferences,
   useUpsertNotificationPreferences
 } from '~/features/user/hooks/useNotificationPreferences'
-import { useColors } from '~/theme/colors'
+import { alpha, rawDark, useColors } from '~/theme/colors'
 import { SettingsToggle } from './SettingsToggle'
 
-const alpha = (hex: string, op: number) => {
-  const n = parseInt(hex.replace('#', ''), 16)
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${op})`
-}
-
-// Pide consentimiento con preferencias independientes y muestra cualquier fallo al guardar.
+// Pide consentimiento con preferencias independientes en un diálogo centrado adaptable.
 export function ConsentModal() {
   const insets = useSafeAreaInsets()
   const c = useColors()
@@ -33,10 +22,10 @@ export function ConsentModal() {
   const [pushOn, setPushOn] = useState(true)
   const [emailOn, setEmailOn] = useState(false)
 
-  // Solo mostrar si el registro de preferencias existe y no se ha dado consentimiento
+  // Solo mostrar si el registro de preferencias existe y no se ha dado consentimiento.
   if (!prefs || prefs.consent_given_at !== null) return null
 
-  // Persiste las opciones antes de permitir que la hoja desaparezca.
+  // Persiste las opciones antes de permitir que el diálogo desaparezca.
   function handleSave() {
     upsert.mutate({
       push_new_follower: pushOn,
@@ -50,41 +39,47 @@ export function ConsentModal() {
   }
 
   return (
-    <Modal transparent animationType="fade" statusBarTranslucent>
-      <View className="flex-1 justify-end bg-black/60">
+    <Modal visible transparent animationType="fade" statusBarTranslucent>
+      <View
+        className="flex-1 items-center justify-center px-4"
+        style={{
+          backgroundColor: alpha(rawDark.bg, 0.56),
+          paddingTop: Math.max(insets.top, 16),
+          paddingBottom: Math.max(insets.bottom, 16)
+        }}
+      >
         <View
-          className="bg-surface rounded-t-xl border-t border-border"
+          accessibilityViewIsModal
+          className="max-w-[520px] w-full mx-4 rounded-[20px] bg-surface border border-border-subtle overflow-hidden"
           style={{ maxHeight: '90%' }}
         >
-          {/* Handle */}
-          <View className="items-center pt-3 pb-1">
-            <View className="w-9 h-1 rounded-full bg-border" />
-          </View>
-
-          <ScrollView
-            contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
-          >
-            <View className="px-5 pt-3 pb-5">
-              <Text className="font-display-sb text-lg text-text tracking-tight mb-1">
+          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+            <View className="px-6 py-6">
+              <Text
+                accessibilityRole="header"
+                className="font-display-sb text-[24px] leading-[30px] text-text tracking-tight mb-2"
+              >
                 {t('consent.title')}
               </Text>
-              <Text className="text-xs font-body text-t2 leading-[20px] mb-6">
+              <Text className="font-body text-[15px] leading-[22px] text-t2 mb-6">
                 {t('consent.body')}
               </Text>
 
               {/* Push */}
-              <View className="flex-row items-center gap-3 py-3.5 border-b border-border">
-                <View
-                  className="w-9 h-9 rounded-md items-center justify-center"
-                  style={{ backgroundColor: alpha(c.accent, 0.12) }}
-                >
-                  <Bell size={18} color={c.accent} strokeWidth={1.8} />
+              <View className="flex-row items-center gap-3.5 py-4 border-t border-b border-border-subtle">
+                <View className="w-10 h-10 rounded-[10px] bg-sr border border-border-subtle items-center justify-center">
+                  <Bell
+                    size={18}
+                    color={c.accentText}
+                    strokeWidth={1.7}
+                    aria-hidden={true}
+                  />
                 </View>
-                <View className="flex-1">
-                  <Text className="text-xs font-body-sb text-text">
+                <View className="flex-1 min-w-0">
+                  <Text className="font-body-sb text-[15px] leading-[21px] text-text">
                     {t('consent.pushTitle')}
                   </Text>
-                  <Text className="text-xs font-body text-t3 mt-0.5">
+                  <Text className="font-body text-[14px] leading-[20px] text-t2 mt-0.5">
                     {t('consent.pushBody')}
                   </Text>
                 </View>
@@ -97,18 +92,20 @@ export function ConsentModal() {
               </View>
 
               {/* Email */}
-              <View className="flex-row items-center gap-3 py-3.5">
-                <View
-                  className="w-9 h-9 rounded-md items-center justify-center"
-                  style={{ backgroundColor: alpha(c.accent, 0.12) }}
-                >
-                  <Mail size={18} color={c.accent} strokeWidth={1.8} />
+              <View className="flex-row items-center gap-3.5 py-4 border-b border-border-subtle">
+                <View className="w-10 h-10 rounded-[10px] bg-sr border border-border-subtle items-center justify-center">
+                  <Mail
+                    size={18}
+                    color={c.accentText}
+                    strokeWidth={1.7}
+                    aria-hidden={true}
+                  />
                 </View>
-                <View className="flex-1">
-                  <Text className="text-xs font-body-sb text-text">
+                <View className="flex-1 min-w-0">
+                  <Text className="font-body-sb text-[15px] leading-[21px] text-text">
                     {t('consent.emailTitle')}
                   </Text>
-                  <Text className="text-xs font-body text-t3 mt-0.5">
+                  <Text className="font-body text-[14px] leading-[20px] text-t2 mt-0.5">
                     {t('consent.emailBody')}
                   </Text>
                 </View>
@@ -120,32 +117,22 @@ export function ConsentModal() {
                 />
               </View>
 
-              <Pressable
-                onPress={handleSave}
-                disabled={upsert.isPending}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: upsert.isPending }}
-                className="mt-5 min-h-12 py-3.5 rounded-md items-center justify-center bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-text"
-              >
-                {upsert.isPending ? (
-                  <ActivityIndicator size="small" color={c.onAccent} />
-                ) : (
-                  <Text
-                    className="text-xs font-body-sb"
-                    style={{ color: c.onAccent }}
-                  >
-                    {t('consent.continue')}
-                  </Text>
-                )}
-              </Pressable>
               {upsert.isError && (
                 <Text
                   accessibilityRole="alert"
-                  className="mt-3 font-body text-xs text-text"
+                  className="mt-4 rounded-md bg-error-bg px-3.5 py-2.5 font-body text-[14px] leading-[20px] text-error"
                 >
                   {t('consent.saveError')}
                 </Text>
               )}
+
+              <View className="mt-6">
+                <Button
+                  label={t('consent.continue')}
+                  onPress={handleSave}
+                  loading={upsert.isPending}
+                />
+              </View>
             </View>
           </ScrollView>
         </View>
