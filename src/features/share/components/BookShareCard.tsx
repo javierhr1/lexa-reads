@@ -2,7 +2,7 @@ import { StarRating } from '~/components/ui/StarRating'
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import { fixed, rawLight } from '~/theme/colors'
 import { fontFamily } from '~/theme/typography'
 import type { Tables } from '~/types/database'
@@ -100,11 +100,17 @@ const s = StyleSheet.create({
     overflow: 'hidden'
   },
   shadow: {
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
+    // Conserva la sombra de la portada con la API de cada plataforma.
+    ...Platform.select({
+      web: { boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.15)' },
+      default: {
+        shadowColor: '#000',
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 3
+      }
+    }),
     marginBottom: 20
   },
   cover: {

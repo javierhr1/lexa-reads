@@ -58,7 +58,7 @@ export function IdentityCard({ user, onEditPress }: Props) {
         )}
       </View>
       <View className="flex-row items-center gap-2">
-        {user.is_private && <Lock size={16} color={c.t2} accessible={false} />}
+        {user.is_private && <Lock size={16} color={c.t2} aria-hidden={true} />}
         <Text className="font-body text-xs text-t2">
           {t(
             user.is_private ? 'social.privateAccount' : 'social.publicAccount'

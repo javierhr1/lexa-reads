@@ -1,31 +1,37 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useLocalSearchParams } from 'expo-router'
-import { Pressable, Text, View } from 'react-native'
+import { Text } from 'react-native'
+import { AuthLink } from '~/features/auth/components/AuthLink'
 import { AuthPage } from '~/features/auth/components/auth-page'
+import { EmailDestinationCard } from '~/features/auth/components/EmailDestinationCard'
 import { PrimaryButton } from '~/features/auth/components/PrimaryButton'
+import { ResendAction } from '~/features/auth/components/ResendAction'
+import { StatusEmblem } from '~/features/auth/components/StatusEmblem'
 import { useResendConfirmation } from '~/features/auth/hooks/use-resend-confirmation'
 import { useResendCountdown } from '~/features/auth/hooks/use-resend-countdown'
 
-// Explica la confirmación de una cuenta nueva y permite reenviar sin perder el contexto.
+// Explica cómo confirmar la cuenta y conserva el correo al volver a iniciar sesión.
 export default function ConfirmEmailScreen() {
   const { t } = useTranslation()
   const params = useLocalSearchParams<{ email?: string }>()
   const email = typeof params.email === 'string' ? params.email : ''
   const resend = useResendConfirmation()
   const countdown = useResendCountdown()
+
   return (
     <AuthPage
-      title={t('stitch.authUser.checkInbox')}
-      description={t('stitch.authUser.confirmationIntro')}
+      emblem={<StatusEmblem icon="mail" />}
+      title={
+        <>
+          {t('auth.directionA.checkEmailTitleLead') + ' '}
+          <Text className="font-display-it text-accent-text">
+            {t('auth.directionA.checkEmailTitleAccent')}
+          </Text>
+        </>
+      }
+      description={t('auth.directionA.confirmIntro')}
     >
-      <View className="bg-surface rounded-md p-5 mb-6">
-        <Text className="font-body text-t2 text-xs mb-2">
-          {t('stitch.authUser.accountEmail')}
-        </Text>
-        <Text selectable className="font-body-md text-text text-sm">
-          {email || 'Vuelve al registro para indicar tu correo.'}
-        </Text>
-      </View>
+      <EmailDestinationCard email={email} />
       <Link
         href={{ pathname: '/(auth)/login', params: { email } }}
         replace
@@ -33,44 +39,23 @@ export default function ConfirmEmailScreen() {
       >
         <PrimaryButton>{t('stitch.authUser.confirmedLogin')}</PrimaryButton>
       </Link>
-      <Pressable
-        accessibilityRole="button"
-        disabled={!email || countdown.seconds > 0 || resend.isPending}
-        className="min-h-12 items-center justify-center mt-3"
-        onPress={() => resend.mutate(email, { onSuccess: countdown.restart })}
+      <ResendAction
+        label={t('stitch.authUser.resendConfirmation')}
+        countdownLabel={t('auth.directionA.resendCountdown')}
+        seconds={countdown.seconds}
+        disabled={!email}
+        pending={resend.isPending}
+        sent={resend.isSuccess}
+        error={resend.error?.message}
+        onResend={() => resend.mutate(email, { onSuccess: countdown.restart })}
+      />
+      <AuthLink
+        href="/(auth)/register"
+        prefix={t('auth.directionA.wrongEmailPrefix')}
+        replace
       >
-        <Text className="font-body-md text-t2 text-xs">
-          {resend.isPending
-            ? t('stitch.authUser.resending')
-            : countdown.seconds > 0
-              ? t('stitch.authUser.resendSeconds', { count: countdown.seconds })
-              : t('stitch.authUser.resendConfirmation')}
-        </Text>
-      </Pressable>
-      {resend.error && (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="font-body text-error text-xs mt-3"
-        >
-          {resend.error.message}
-        </Text>
-      )}
-      {resend.isSuccess && (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="font-body text-text text-xs mt-3"
-        >
-          {t('stitch.authUser.requestSent')}
-        </Text>
-      )}
-      <View className="flex-1 min-h-8" />
-      <Link href="/(auth)/register" replace asChild>
-        <Pressable className="min-h-12 items-center justify-center">
-          <Text className="font-body text-text text-xs">
-            {t('stitch.authUser.wrongEmail')}
-          </Text>
-        </Pressable>
-      </Link>
+        {t('auth.directionA.backRegister')}
+      </AuthLink>
     </AuthPage>
   )
 }

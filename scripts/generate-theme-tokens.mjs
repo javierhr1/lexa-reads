@@ -51,7 +51,8 @@ function renderCss(tokens) {
     .map(([name, value]) => `    --color-${name}: ${toRgbChannels(value)};`)
     .join('\n')
 
-  return `/* Este archivo se genera desde src/theme/tokens.json. No editar manualmente. */\n@layer base {\n  :root {\n${variablesFor(tokens.themes.light)}\n${fixedVariables}\n  }\n\n  .dark {\n${variablesFor(tokens.themes.dark)}\n  }\n}\n`
+  // Los colores de cada tema tienen prioridad sobre los valores fijos, igual que useColors.
+  return `/* Este archivo se genera desde src/theme/tokens.json. No editar manualmente. */\n@layer base {\n  :root {\n${fixedVariables}\n${variablesFor(tokens.themes.light)}\n  }\n\n  .dark {\n${variablesFor(tokens.themes.dark)}\n  }\n}\n`
 }
 
 // Genera el acceso a tokens desde el mismo tema activo que usa la raíz de la aplicación.

@@ -1,169 +1,224 @@
 import { useTranslation } from 'react-i18next'
-import { Check, Eye, EyeOff, Lock, Mail, User } from 'lucide-react-native'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from 'expo-router'
-import { useState } from 'react'
-import { Linking, Pressable, Text, View } from 'react-native'
+import { Check, Lock, Mail, User } from 'lucide-react-native'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Pressable, Text, View } from 'react-native'
+import { z } from 'zod'
 import { AuthField, PrimaryButton } from '~/features/auth/components'
-import { useRegister } from '~/features/auth/hooks/useRegister'
-import { useColors } from '~/theme/colors'
+import { AuthErrorBanner } from '~/features/auth/components/AuthErrorBanner'
+import { AuthLink } from '~/features/auth/components/AuthLink'
 import { AuthPage } from '~/features/auth/components/auth-page'
+import { PasswordRequirements } from '~/features/auth/components/PasswordRequirements'
+import { useRegister } from '~/features/auth/hooks/useRegister'
+import { hapticSelection } from '~/features/auth/utils/haptics'
+import { authEmail, authPassword } from '~/features/auth/utils/validation'
+import { useColors } from '~/theme/colors'
 
-// Recoge los datos de registro y muestra requisitos claros antes de crear una cuenta.
+const registerSchema = z.object({
+  displayName: z.string().trim().min(1, 'auth.directionA.nameRequired'),
+  email: authEmail,
+  password: authPassword,
+  terms: z.boolean().refine(Boolean, 'auth.directionA.legalRequired')
+})
+
+const documents = [
+  ['terms', 'stitch.authUser.terms', ', '],
+  ['privacy', 'settings.privacy', ', '],
+  ['eula', 'stitch.authUser.eula', 'auth.directionA.legalAnd'],
+  ['community', 'settings.communityGuidelines', '.']
+] as const
+
+// Recoge los datos de alta y deja visibles los requisitos y enlaces legales.
 export default function RegisterScreen() {
   const { t } = useTranslation()
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [terms, setTerms] = useState(false)
-  const { mutate: register, isPending, error } = useRegister()
   const c = useColors()
-  const hasMinLength = password.length >= 8
-  const hasNumber = /\d/.test(password)
+  const {
+    control,
+    handleSubmit,
+    setFocus,
+    formState: { isValid }
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    mode: 'onChange',
+    defaultValues: { displayName: '', email: '', password: '', terms: false }
+  })
+  const password = useWatch({ control, name: 'password' })
+  const register = useRegister()
 
-  // Abre los documentos legales sin cambiar el estado de aceptación del formulario.
-  function handleOpenLegal(path: string) {
-    void Linking.openURL(`https://lexareads.app/${path}`)
-  }
+  // Envía solo los datos de cuenta tras comprobar la aceptación en el formulario.
+  const submit = handleSubmit(
+    ({ displayName, email, password: validatedPassword }) => {
+      if (!register.isPending)
+        register.mutate({ displayName, email, password: validatedPassword })
+    }
+  )
 
   return (
     <AuthPage
-      centered={false}
-      title={t('stitch.authUser.registerTitle')}
-      description={t('stitch.authUser.registerIntro')}
+      title={
+        <>
+          {t('auth.directionA.registerTitleLead') + ' '}
+          <Text className="font-display-it text-accent-text">
+            {t('auth.directionA.registerTitleAccent')}
+          </Text>
+        </>
+      }
+      description={t('auth.directionA.registerIntro')}
     >
-      <AuthField
-        label={t('editProfile.name')}
-        value={name}
-        onChangeText={setName}
-        autoCapitalize="words"
-        textContentType="name"
-        autoComplete="name"
-        icon={User}
-      />
-      <AuthField
-        label={t('stitch.authUser.email')}
-        value={email}
-        onChangeText={setEmail}
-        placeholder={t('stitch.authUser.emailPlaceholder')}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        textContentType="emailAddress"
-        autoComplete="email"
-        icon={Mail}
-      />
-      <AuthField
-        label={t('auth.password')}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry={!showPassword}
-        autoCapitalize="none"
-        textContentType="newPassword"
-        autoComplete="new-password"
-        icon={Lock}
-        trailing={
-          <Pressable
-            onPress={() => setShowPassword((visible) => !visible)}
-            className="w-12 h-12 -mr-3 items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel={
-              showPassword
-                ? t('changePasswordResult.hide')
-                : t('changePasswordResult.show')
-            }
-          >
-            {showPassword ? (
-              <EyeOff size={16} color={c.t3} />
-            ) : (
-              <Eye size={16} color={c.t3} />
-            )}
-          </Pressable>
-        }
-      />
-
-      <View className="mb-6 gap-2">
-        <Text className="font-body text-t2 text-xs">
-          {hasMinLength ? '✓' : '·'} {t('changePassword.reqMinChars')}
-        </Text>
-        <Text className="font-body text-t2 text-xs">
-          {hasNumber ? '✓' : '·'} {t('stitch.authUser.numberPassword')}
-        </Text>
-      </View>
-
-      <View className="mb-[22px]">
-        <Pressable
-          className="min-h-12 flex-row items-center gap-2.5 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          onPress={() => setTerms((accepted) => !accepted)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: terms }}
-          aria-checked={terms}
-          accessibilityLabel={t('stitch.authUser.acceptLegal')}
+      <View className="gap-2.5">
+        <AuthErrorBanner
+          message={register.error?.message}
+          occurrence={register.submittedAt}
+        />
+        <Controller
+          control={control}
+          name="displayName"
+          render={({ field, fieldState }) => (
+            <AuthField
+              ref={field.ref}
+              label={t('editProfile.name')}
+              icon={User}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={
+                fieldState.error?.message
+                  ? t(fieldState.error.message)
+                  : undefined
+              }
+              placeholder={t('auth.directionA.namePlaceholder')}
+              autoCapitalize="words"
+              textContentType="name"
+              autoComplete="name"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => setFocus('email')}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <AuthField
+              ref={field.ref}
+              label={t('stitch.authUser.email')}
+              icon={Mail}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={
+                fieldState.error?.message
+                  ? t(fieldState.error.message)
+                  : undefined
+              }
+              placeholder={t('stitch.authUser.emailPlaceholder')}
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              autoComplete="email"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => setFocus('password')}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="password"
+          render={({ field, fieldState }) => (
+            <AuthField
+              ref={field.ref}
+              label={t('auth.password')}
+              icon={Lock}
+              isPassword
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={
+                fieldState.error?.message
+                  ? t(fieldState.error.message)
+                  : undefined
+              }
+              placeholder={t('auth.directionA.minPlaceholder')}
+              textContentType="newPassword"
+              autoComplete="new-password"
+              returnKeyType="go"
+              onSubmitEditing={submit}
+            />
+          )}
+        />
+        <PasswordRequirements password={password} />
+        <Controller
+          control={control}
+          name="terms"
+          render={({ field, fieldState }) => (
+            <View>
+              <View className="flex-row items-center">
+                <Pressable
+                  ref={field.ref}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: field.value }}
+                  aria-checked={field.value}
+                  accessibilityLabel={t('stitch.authUser.acceptLegal')}
+                  className="-ml-2 h-11 w-11 items-center justify-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  onBlur={field.onBlur}
+                  onPress={() => {
+                    void hapticSelection()
+                    field.onChange(!field.value)
+                  }}
+                >
+                  <View
+                    className={`h-5 w-5 items-center justify-center rounded-sm border-2 ${field.value ? 'border-accent-solid bg-accent-solid' : 'border-control-border'}`}
+                  >
+                    {field.value && (
+                      <Check size={13} color={c.onAccent} aria-hidden={true} />
+                    )}
+                  </View>
+                </Pressable>
+                <Text className="min-w-0 flex-1 font-auth-body text-auth-caption text-t2">
+                  {t('auth.directionA.legalPrefix') + ' '}
+                  {documents.map(([path, label, separator]) => (
+                    <Text key={path}>
+                      <Link
+                        href={`https://lexareads.app/${path}`}
+                        accessibilityRole="link"
+                        className="rounded-sm font-auth-body-sb text-accent-text underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        {t(label)}
+                      </Link>
+                      {separator.startsWith('auth.') ? t(separator) : separator}
+                    </Text>
+                  ))}
+                </Text>
+              </View>
+              {fieldState.error?.message && (
+                <Text
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                  className="font-auth-body text-auth-caption text-error"
+                >
+                  {t(fieldState.error.message)}
+                </Text>
+              )}
+            </View>
+          )}
+        />
+        <PrimaryButton
+          disabled={!isValid}
+          loading={register.isPending}
+          onPress={submit}
         >
-          <View
-            className={`h-5 w-5 rounded-sm border-[1.5px] items-center justify-center ${terms ? 'bg-accent border-accent' : 'border-border'}`}
-          >
-            {terms && <Check size={11} color={c.onAccent} />}
-          </View>
-          <Text className="flex-1 text-xs text-t2 font-body">
-            {t('stitch.authUser.legalStatement')}
-          </Text>
-        </Pressable>
-        <View className="flex-row flex-wrap">
-          {/* Los enlaces son controles separados para que abrirlos no marque la casilla. */}
-          {[
-            ['terms', t('stitch.authUser.terms')],
-            ['eula', t('stitch.authUser.eula')],
-            ['privacy', t('settings.privacy')],
-            ['community', t('settings.communityGuidelines')]
-          ].map(([path, label]) => (
-            <Pressable
-              key={path}
-              onPress={() => handleOpenLegal(path)}
-              accessibilityRole="link"
-              accessibilityLabel={label}
-              className="min-h-11 w-1/2 justify-center rounded-md px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <Text className="font-body-sb text-sm text-text underline">
-                {label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-
-      {error && (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="text-xs font-body text-center mb-3 text-error"
+          {t('stitch.authUser.create')}
+        </PrimaryButton>
+        <AuthLink
+          href="/(auth)/login"
+          prefix={t('auth.alreadyHaveAccount')}
+          replace
         >
-          {error.message}
-        </Text>
-      )}
-
-      <PrimaryButton
-        disabled={
-          !terms ||
-          !name.trim() ||
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-          !hasMinLength ||
-          !hasNumber
-        }
-        loading={isPending}
-        onPress={() =>
-          register({ email: email.trim(), displayName: name.trim(), password })
-        }
-      >
-        {t('stitch.authUser.create')}
-      </PrimaryButton>
-
-      <Link href="/(auth)/login" replace asChild>
-        <Pressable className="pt-[18px] items-center">
-          <Text className="text-sm text-t2 font-body">
-            {t('auth.alreadyHaveAccount')}{' '}
-            <Text className="text-accent font-body-sb">{t('auth.login')}</Text>
-          </Text>
-        </Pressable>
-      </Link>
+          {t('auth.login')}
+        </AuthLink>
+      </View>
     </AuthPage>
   )
 }

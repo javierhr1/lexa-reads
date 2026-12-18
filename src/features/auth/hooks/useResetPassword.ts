@@ -15,6 +15,7 @@ export function useRequestResetPassword() {
   const router = useRouter()
 
   return useMutation<void, AppError, { email: string }>({
+    meta: { suppressErrorToast: true },
     mutationFn: requestResetPasswordFn,
     onSuccess: (_, { email }) => {
       router.push({
@@ -33,6 +34,7 @@ export function useUpdatePassword() {
 
   const mutation = useMutation<void, AppError, { password: string }>({
     // Si falla el cierre, conserva el cambio ya confirmado y reintenta únicamente la revocación.
+    meta: { suppressErrorToast: true },
     mutationFn: async (params) => {
       const store = useAuthStore.getState()
       if (!passwordUpdated.current && !store.isRecoveryPasswordUpdated) {
@@ -53,6 +55,7 @@ export function useUpdatePassword() {
 // Reenvía el enlace desde la confirmación sin apilar otra pantalla de recuperación.
 export function useResendPasswordRecoveryLink() {
   return useMutation<void, AppError, { email: string }>({
+    meta: { suppressErrorToast: true },
     mutationFn: requestResetPasswordFn
   })
 }

@@ -1,6 +1,5 @@
 import Constants from 'expo-constants'
 import * as Device from 'expo-device'
-import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '~/stores/auth.store'
@@ -12,6 +11,8 @@ import {
 // Pide el permiso nativo solo tras una acción explícita y registra un token en dispositivos compatibles.
 export async function registerPushToken(): Promise<string> {
   if (Platform.OS === 'web' || !Device.isDevice) return 'declined'
+  // Evita cargar el módulo de notificaciones nativas en web.
+  const Notifications = await import('expo-notifications')
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {

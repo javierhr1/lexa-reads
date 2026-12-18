@@ -2,16 +2,16 @@
 name: Lexa
 description: Biblioteca personal y comunidad de lectura con una calma editorial.
 colors:
-  accent: '#000000'
-  on-accent: '#ffffff'
-  light-bg: '#fff8f5'
+  accent: '#A54E22'
+  on-accent: '#FFFDF9'
+  light-bg: '#FAF7F2'
   light-surface: '#ffffff'
-  light-raised: '#f6ece6'
-  light-text: '#1f1b17'
-  dark-bg: '#121316'
-  dark-surface: '#1a1c22'
-  dark-raised: '#23252e'
-  dark-text: '#f8fafc'
+  light-raised: '#F1EAE0'
+  light-text: '#181411'
+  dark-bg: '#110E0B'
+  dark-surface: '#1B1713'
+  dark-raised: '#25201A'
+  dark-text: '#F4EFE6'
 typography:
   display:
     fontFamily: 'Newsreader, Georgia, serif'
@@ -52,7 +52,7 @@ La profundidad se construye con `bg`, `surface`, `sr` y `sh`. Usar bordes cuando
 
 ## Color y contraste
 
-La acción principal usa `accent` con `onAccent`: negro sobre el tema claro y tinta clara sobre el oscuro. Nunca fijar blanco como contenido de un botón primario. `text`, `t2` y `t3` distinguen contenido principal, secundario y auxiliar, manteniendo contraste AA sobre las superficies.
+La paleta Biblioteca Habitada usa terracota sobre papel en claro y cobre sobre tinta en oscuro. La acción sólida de Auth usa `accentSolid` con `onAccent`. Los enlaces de Auth usan `accentText`, los límites interactivos usan `controlBorder` y los mensajes usan `errorBg` o `successBg`. Nunca fijar blanco como contenido de un botón primario. `text`, `t2` y `t3` distinguen contenido principal, secundario y auxiliar, manteniendo contraste AA sobre las superficies.
 
 Los estados usan `error`, `success`, `warning`, `star` y `status`. Consumirlos desde `useColors` si dependen del tema; `fixed` se reserva para colores deliberadamente estables como las portadas y avatares. Los estados de lectura siempre incluyen texto o icono con significado accesible.
 
@@ -63,6 +63,20 @@ Los estados usan `error`, `success`, `warning`, `star` y `status`. Consumirlos d
 - Etiquetas: Inter 500 o 600, normalmente 14 px y altura de línea de 20 px.
 - Metadatos breves: 12 px cuando no sustituyen una acción o contenido principal.
 - Respetar el escalado de texto del sistema y evitar alturas fijas que recorten etiquetas.
+
+### Escala de Auth
+
+| Token          | Tamaño e interlínea | Familia                             |
+| -------------- | ------------------- | ----------------------------------- |
+| `auth-caption` | 12 / 17 px          | DM Sans                             |
+| `auth-label`   | 13 / 18 px          | DM Sans 600, espaciado -0.005 em    |
+| `auth-sub`     | 14.5 / 21 px        | DM Sans                             |
+| `auth-cta`     | 15.5 / 20 px        | DM Sans 600                         |
+| `auth-input`   | 16 / 22 px          | DM Sans                             |
+| `auth-title`   | 31 / 35 px          | Newsreader 500, espaciado -0.025 em |
+| `auth-hero`    | 36 / 40 px          | Newsreader 500, espaciado -0.025 em |
+
+Auth usa una columna con scroll por debajo de 1024 px. Desde 1024 px el panel editorial ocupa la mitad de la pantalla y la columna del formulario mide hasta 400 px. Las portadas decorativas quedan fuera del árbol de accesibilidad y las animaciones respetan la preferencia de movimiento reducido.
 
 ## Componentes y navegación
 

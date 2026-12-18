@@ -17,9 +17,8 @@ export function ToastViewport() {
 
   return (
     <View
-      pointerEvents="box-none"
       className="absolute inset-x-0 items-center px-container"
-      style={{ top: insets.top + 8, zIndex: 10 }}
+      style={{ top: insets.top + 8, zIndex: 10, pointerEvents: 'box-none' }}
     >
       {toasts.map((toast) => {
         const Icon =

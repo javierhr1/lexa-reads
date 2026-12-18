@@ -120,9 +120,8 @@ export default function ScanIsbnScreen() {
             onBarcodeScanned={hasScanned ? undefined : handleBarcodeScanned}
           />
           <View
-            pointerEvents="none"
             className="absolute left-6 right-6 rounded-md border-2 border-accent"
-            style={{ top: '42%', height: 96 }}
+            style={{ top: '42%', height: 96, pointerEvents: 'none' }}
           />
         </View>
         <Text className="mt-5 text-center font-body text-sm leading-6 text-t2">

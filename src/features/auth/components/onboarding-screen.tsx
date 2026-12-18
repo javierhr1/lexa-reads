@@ -72,11 +72,14 @@ export function OnboardingScreen({
           >
             {title}
           </Text>
-          <Text className="font-body text-t2 text-xs mt-3 leading-6">
+          <Text className="font-auth-body text-t2 text-xs mt-3 leading-6">
             {description}
           </Text>
         </View>
-        <View className="px-6" pointerEvents={locked ? 'none' : 'auto'}>
+        <View
+          className="px-6"
+          style={{ pointerEvents: locked ? 'none' : 'auto' }}
+        >
           {children}
         </View>
         <View className="flex-1 min-h-8" />
@@ -84,7 +87,7 @@ export function OnboardingScreen({
           {footer}
           <View className="mt-3">
             <GhostButton disabled={locked} onPress={() => logout.mutate()}>
-              <Text className="font-body text-t2 text-xs">
+              <Text className="font-auth-body text-t2 text-xs">
                 {logout.isPending
                   ? t('stitch.authUser.signingOut')
                   : t('stitch.authUser.anotherAccount')}
@@ -94,7 +97,7 @@ export function OnboardingScreen({
           {logout.error && (
             <Text
               accessibilityLiveRegion="polite"
-              className="font-body text-error text-xs mt-2"
+              className="font-auth-body text-error text-xs mt-2"
             >
               {t('stitch.authUser.logoutError')}
             </Text>
