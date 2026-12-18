@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router'
-import { Users } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { ActivityIndicator, RefreshControl, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list'
 import { FeedCard } from '~/features/feed/components/FeedCard'
@@ -10,6 +9,8 @@ import { useFeed } from '~/features/feed/hooks/useFeed'
 import { UserCard } from '~/features/user/components/UserCard'
 import { useSearchUsers } from '~/features/user/hooks/useSearchUsers'
 import { QueryBoundary } from '~/components/ui/QueryBoundary'
+import { Button } from '~/components/ui/Button'
+import { StateView } from '~/components/ui/StateView'
 import { useColors } from '~/theme/colors'
 import { AppHeader } from '~/components/AppHeader'
 
@@ -23,53 +24,93 @@ export default function FeedScreen() {
   const { t } = useTranslation()
 
   const feedQuery = useFeed()
-  const { isFetchingNextPage, hasNextPage, fetchNextPage } = feedQuery
+  const { isFetchingNextPage, hasNextPage, fetchNextPage, refetch } = feedQuery
   const feedItems = feedQuery.data?.pages.flatMap((page) => page.items) ?? []
   const suggestions = useSearchUsers(
     '',
-    feedQuery.isSuccess && feedItems.length === 0
+    feedQuery.data !== undefined && feedItems.length === 0
   )
+
+  // Actualiza las páginas del feed conservando la actividad visible.
+  function refreshFeed() {
+    void refetch({ cancelRefetch: false })
+  }
 
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
       <AppHeader />
 
       <View className="w-full max-w-[680px] flex-1 self-center">
-        <QueryBoundary query={feedQuery} skeleton={<FeedSkeleton />}>
-          {(data) => {
-            const items = data.pages.flatMap((p) => p.items)
-
-            if (items.length === 0) {
-              return (
-                <View className="flex-1 justify-center gap-4 px-8 py-6">
-                  <View
-                    className="w-16 h-16 rounded-full items-center justify-center"
-                    style={{ backgroundColor: c.sr }}
+        <QueryBoundary
+          query={{
+            ...feedQuery,
+            isError: feedQuery.isError && !feedQuery.data
+          }}
+          skeleton={<FeedSkeleton />}
+        >
+          {() => (
+            <FlashList
+              data={feedItems}
+              renderItem={({ item }) => <FeedCard item={item} />}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={{ paddingBottom: 72 }}
+              showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={feedQuery.isRefetching && !isFetchingNextPage}
+                  onRefresh={refreshFeed}
+                  tintColor={c.accentSolid}
+                  colors={[c.accentSolid]}
+                />
+              }
+              onEndReached={() => {
+                if (hasNextPage && !feedQuery.isFetching) void fetchNextPage()
+              }}
+              onEndReachedThreshold={0.4}
+              ListHeaderComponent={
+                <View className="px-4 pt-6 pb-5 gap-2">
+                  <Text
+                    accessibilityRole="header"
+                    className="font-display-sb text-[30px] leading-[34px] tracking-[-0.6px] text-text"
                   >
-                    <Users size={28} color={c.accent} strokeWidth={1.6} />
-                  </View>
-                  <Text className="font-display-sb text-lg text-text text-center tracking-tight">
-                    {t('feed.emptyTitle')}
+                    {t('stitch.social.feedTitle')}
                   </Text>
-                  <Text className="font-body text-sm text-t3 text-center leading-[20px]">
-                    {t('feed.emptySubtitle')}
+                  <Text className="font-body text-sm text-t2">
+                    {t('stitch.social.following')}
                   </Text>
-                  <Pressable
-                    onPress={() => router.push('/(tabs)/search' as any)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('feed.findPeople')}
-                    className="mt-2 min-h-12 items-center justify-center px-6 py-3 rounded-full bg-accent"
-                  >
-                    <Text className="font-body-sb text-sm text-on-accent">
-                      {t('feed.findPeople')}
+                  {feedQuery.isRefetchError && (
+                    <Text
+                      accessibilityRole="alert"
+                      className="rounded-lg bg-error-bg px-3 py-2 font-body text-sm text-error"
+                    >
+                      {t('common.error')}
                     </Text>
-                  </Pressable>
+                  )}
+                </View>
+              }
+              ListEmptyComponent={
+                <View className="gap-4 px-4">
+                  <View className="rounded-[16px] border border-border-subtle bg-surface">
+                    <StateView
+                      title={t('feed.emptyTitle')}
+                      message={t('feed.emptySubtitle')}
+                    />
+                    <View className="px-5 pb-5">
+                      <Button
+                        label={t('feed.findPeople')}
+                        onPress={() => router.push('/(tabs)/search')}
+                      />
+                    </View>
+                  </View>
                   {suggestions.data?.length ? (
-                    <View className="mt-2 gap-1 rounded-card border border-border bg-surface p-4">
-                      <Text className="font-body-sb text-xs text-text">
+                    <View className="gap-3">
+                      <Text
+                        accessibilityRole="header"
+                        className="font-display-sb text-lg text-text"
+                      >
                         {t('feed.suggestedReaders')}
                       </Text>
-                      <View className="mt-2">
+                      <View>
                         {suggestions.data.slice(0, 3).map((user) => (
                           <UserCard key={user.id} user={user} />
                         ))}
@@ -77,40 +118,16 @@ export default function FeedScreen() {
                     </View>
                   ) : null}
                 </View>
-              )
-            }
-
-            return (
-              <FlashList
-                data={items}
-                renderItem={({ item }) => <FeedCard item={item} />}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={{ paddingBottom: 72 }}
-                showsVerticalScrollIndicator={false}
-                onEndReached={() => {
-                  if (hasNextPage && !isFetchingNextPage) fetchNextPage()
-                }}
-                onEndReachedThreshold={0.4}
-                ListHeaderComponent={
-                  <View className="px-4 pt-6 pb-5 gap-2">
-                    <Text className="font-display text-2xl text-text">
-                      {t('stitch.social.feedTitle')}
-                    </Text>
-                    <Text className="font-body-sb text-sm text-t2">
-                      {t('stitch.social.following')}
-                    </Text>
+              }
+              ListFooterComponent={
+                isFetchingNextPage ? (
+                  <View className="py-4 items-center">
+                    <ActivityIndicator color={c.accent} size="small" />
                   </View>
-                }
-                ListFooterComponent={
-                  isFetchingNextPage ? (
-                    <View className="py-4 items-center">
-                      <ActivityIndicator color={c.accent} size="small" />
-                    </View>
-                  ) : null
-                }
-              />
-            )
-          }}
+                ) : null
+              }
+            />
+          )}
         </QueryBoundary>
       </View>
     </View>

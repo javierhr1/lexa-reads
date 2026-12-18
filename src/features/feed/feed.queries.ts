@@ -334,9 +334,13 @@ export async function deleteCommentFn(commentId: string): Promise<void> {
   if (!data) throw new Error('El comentario ya no está disponible')
 }
 
-export type CommentContext = { containsSpoilers: boolean; version: string }
+export type CommentContext = {
+  bookTitle: string | null
+  containsSpoilers: boolean
+  version: string
+}
 
-// Resuelve el hilo bajo RLS antes de cargar comentarios y hereda la protección de su reseña.
+// Resuelve el libro y la protección de la reseña bajo RLS antes de cargar el hilo.
 async function fetchCommentContext(
   type: CommentTargetType,
   id: string
@@ -344,24 +348,30 @@ async function fetchCommentContext(
   if (type === 'review') {
     const { data, error } = await supabase
       .from('reviews')
-      .select('id, contains_spoilers, edited_at')
+      .select(
+        'id, contains_spoilers, edited_at, book:books!reviews_book_id_fkey(title)'
+      )
       .eq('id', id)
       .eq('is_published', true)
       .is('deleted_at', null)
       .single()
     if (error) throw error
     return {
+      bookTitle: data.book?.title ?? null,
       containsSpoilers: data.contains_spoilers ?? false,
       version: `${id}:${data.edited_at}:${data.contains_spoilers}`
     }
   }
   const { data, error } = await supabase
     .from('activity_feed')
-    .select('id, review:reviews(contains_spoilers, edited_at)')
+    .select(
+      'id, review:reviews(contains_spoilers, edited_at), book:books!activity_feed_book_id_fkey(title)'
+    )
     .eq('id', id)
     .single()
   if (error) throw error
   return {
+    bookTitle: data.book?.title ?? null,
     containsSpoilers: data.review?.contains_spoilers ?? false,
     version: `${id}:${data.review?.edited_at ?? ''}:${data.review?.contains_spoilers}`
   }

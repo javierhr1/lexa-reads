@@ -9,20 +9,21 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  Switch,
   Text,
   TextInput,
   View
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar } from '~/components/ui/Avatar'
+import { Button } from '~/components/ui/Button'
 import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
 import { Skeleton } from '~/components/ui/Skeleton'
-import { SpoilerText } from '~/features/reviews/components/SpoilerText'
+import { hapticTap } from '~/features/auth/utils/haptics'
 import { MAX_COMMENT_LENGTH } from '~/lib/content-limits'
 import { formatRelativeTime } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth.store'
 import { useColors } from '~/theme/colors'
+import { EditorialSpoilerText } from '../components/EditorialSpoilerText'
 import { commentContextQueryOptions, type CommentRow } from '../feed.queries'
 import { useComments } from '../hooks/useComments'
 import { useCreateComment } from '../hooks/useCreateComment'
@@ -35,9 +36,9 @@ export default function CommentsScreen() {
   const insets = useSafeAreaInsets()
   const c = useColors()
   const { t } = useTranslation()
-  const inputRef = useRef<TextInput>(null)
   const posting = useRef(false)
   const [text, setText] = useState('')
+  const [focused, setFocused] = useState(false)
   const [containsSpoilers, setContainsSpoilers] = useState(false)
   const [revealedThread, setRevealedThread] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<CommentRow | null>(null)
@@ -74,6 +75,7 @@ export default function CommentsScreen() {
     )
       return
     posting.current = true
+    void hapticTap()
     create.mutate(
       { body, containsSpoilers },
       {
@@ -100,90 +102,97 @@ export default function CommentsScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ paddingTop: insets.top }}
     >
-      <View className="w-full max-w-2xl self-center flex-row items-center gap-3 border-b border-border px-container py-2">
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          className="h-12 w-12 items-center justify-center rounded-md active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <ChevronLeft size={24} color={c.text} />
-        </Pressable>
-        <Text
-          accessibilityRole="header"
-          className="flex-1 font-display-sb text-lg text-text"
-        >
-          {t('comments.title')}
-        </Text>
+      <View className="border-b border-border-subtle bg-bg">
+        <View className="w-full max-w-[680px] self-center flex-row items-center gap-3 px-4 py-3">
+          <Pressable
+            onPress={() => {
+              if (router.canGoBack()) router.back()
+              else router.replace('/(tabs)/feed')
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+            className="h-11 w-11 items-center justify-center rounded-full hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <ChevronLeft size={24} color={c.text} />
+          </Pressable>
+          <View className="min-w-0 flex-1">
+            <Text
+              accessibilityRole="header"
+              className="font-display-sb text-[28px] leading-[32px] tracking-[-0.56px] text-text"
+            >
+              {t('comments.title')}
+            </Text>
+            {context.isSuccess && context.data.bookTitle && (
+              <Text
+                numberOfLines={2}
+                className="font-body text-[13px] leading-[18px] text-t2"
+              >
+                {context.data.bookTitle}
+              </Text>
+            )}
+          </View>
+        </View>
       </View>
       {!validRoute || context.isError ? (
-        <View className="flex-1 justify-center gap-3 px-container">
+        <View className="w-full max-w-[680px] flex-1 self-center justify-center gap-3 px-4">
           <Text
             accessibilityRole="alert"
-            className="font-body-sb text-sm text-text"
+            className="rounded-lg bg-error-bg p-3 font-body-sb text-sm text-error"
           >
             {t('comments.unavailable')}
           </Text>
           <Text className="font-body text-sm text-t2">
             {t('comments.unavailableHint')}
           </Text>
-          <Pressable
-            onPress={retry}
-            accessibilityRole="button"
-            className="min-h-12 justify-center rounded-md bg-sr px-4"
-          >
-            <Text className="font-body-sb text-sm text-text">
-              {t('common.retry')}
-            </Text>
-          </Pressable>
+          {validRoute && (
+            <Button
+              label={t('common.retry')}
+              variant="secondary"
+              onPress={retry}
+            />
+          )}
         </View>
       ) : context.isPending ? (
-        <View className="gap-4 p-5">
+        <View className="w-full max-w-[680px] self-center gap-4 p-4">
           <Skeleton height={64} animate={false} />
           <Skeleton height={64} animate={false} />
         </View>
       ) : hidden ? (
-        <View className="w-full max-w-2xl flex-1 self-center justify-center gap-4 px-container">
-          <EyeOff size={30} color={c.text} />
-          <Text
-            accessibilityRole="header"
-            className="font-display-sb text-lg text-text"
-          >
-            {t('comments.spoilerThread')}
-          </Text>
-          <Text className="font-body text-sm text-t2">
-            {t('comments.spoilerThreadHint')}
-          </Text>
-          <Pressable
-            onPress={() => setRevealedThread(context.data.version)}
-            accessibilityRole="button"
-            className="min-h-12 items-center justify-center rounded-md bg-sr px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <Text className="font-body-sb text-sm text-text">
-              {t('comments.showThread')}
+        <View className="w-full max-w-[680px] flex-1 self-center justify-center px-4">
+          <View className="gap-4 rounded-[16px] bg-sr p-5">
+            <EyeOff size={30} color={c.text} />
+            <Text
+              accessibilityRole="header"
+              className="font-display-sb text-lg text-text"
+            >
+              {t('comments.spoilerThread')}
             </Text>
-          </Pressable>
+            <Text className="font-body text-sm text-t2">
+              {t('comments.spoilerThreadHint')}
+            </Text>
+            <Button
+              onPress={() => setRevealedThread(context.data.version)}
+              label={t('comments.showThread')}
+              variant="ghost"
+            />
+          </View>
         </View>
       ) : (
         <>
-          <View className="w-full max-w-2xl flex-1 self-center">
+          <View className="w-full max-w-[680px] flex-1 self-center">
             {comments.isError ? (
-              <View className="gap-3 p-5">
+              <View className="gap-3 p-4">
                 <Text
                   accessibilityRole="alert"
-                  className="font-body text-sm text-text"
+                  className="rounded-lg bg-error-bg p-3 font-body text-sm text-error"
                 >
                   {t('comments.loadError')}
                 </Text>
-                <Pressable
+                <Button
+                  label={t('common.retry')}
+                  variant="secondary"
                   onPress={retry}
-                  accessibilityRole="button"
-                  className="min-h-12 justify-center rounded-md bg-sr px-4"
-                >
-                  <Text className="font-body-sb text-sm text-text">
-                    {t('common.retry')}
-                  </Text>
-                </Pressable>
+                />
               </View>
             ) : comments.isPending ? (
               <View className="gap-4 p-5">
@@ -196,13 +205,13 @@ export default function CommentsScreen() {
                 keyExtractor={(item) => item.id}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{
-                  paddingHorizontal: 18,
+                  paddingHorizontal: 16,
                   paddingTop: 16,
                   paddingBottom: 24
                 }}
                 ListEmptyComponent={
-                  <View className="gap-2 py-12">
-                    <Text className="font-body-sb text-sm text-text">
+                  <View className="gap-2 rounded-[16px] border border-border-subtle bg-surface p-5">
+                    <Text className="font-display-sb text-lg text-text">
                       {t('comments.empty')}
                     </Text>
                     <Text className="font-body text-sm text-t2">
@@ -216,7 +225,7 @@ export default function CommentsScreen() {
                       accessibilityRole="button"
                       disabled={comments.isFetchingNextPage}
                       onPress={() => void comments.fetchNextPage()}
-                      className="min-h-12 items-center justify-center rounded-md bg-sr px-4"
+                      className="min-h-11 items-center justify-center rounded-md bg-sr px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
                       {comments.isFetchingNextPage ? (
                         <ActivityIndicator color={c.text} />
@@ -229,7 +238,7 @@ export default function CommentsScreen() {
                   ) : null
                 }
                 renderItem={({ item }) => (
-                  <View className="flex-row gap-3 mb-3 rounded-xl bg-surface p-4">
+                  <View className="mb-3 flex-row items-start gap-3 rounded-[16px] border border-border-subtle bg-surface p-4">
                     <Avatar
                       displayName={
                         item.user?.display_name ??
@@ -241,15 +250,17 @@ export default function CommentsScreen() {
                       size={36}
                     />
                     <View className="min-w-0 flex-1 gap-2">
-                      <Text className="font-body-sb text-sm text-text">
-                        {item.user?.display_name ??
-                          item.user?.username ??
-                          t('comments.reader')}
-                      </Text>
-                      <Text className="font-body text-sm text-t2">
-                        {formatRelativeTime(item.created_at)}
-                      </Text>
-                      <SpoilerText
+                      <View className="gap-0.5">
+                        <Text className="font-body-sb text-[15px] text-text">
+                          {item.user?.display_name ??
+                            item.user?.username ??
+                            t('comments.reader')}
+                        </Text>
+                        <Text className="font-body text-[13px] text-t2">
+                          {formatRelativeTime(item.created_at)}
+                        </Text>
+                      </View>
+                      <EditorialSpoilerText
                         contentId={item.id}
                         body={item.body}
                         containsSpoilers={item.contains_spoilers}
@@ -263,7 +274,7 @@ export default function CommentsScreen() {
                         }}
                         accessibilityRole="button"
                         accessibilityLabel={t('comments.delete')}
-                        className="h-12 w-12 items-center justify-center rounded-md active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        className="h-11 w-11 items-center justify-center rounded-full hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <Trash2 size={20} color={c.text} />
                       </Pressable>
@@ -274,62 +285,73 @@ export default function CommentsScreen() {
             )}
           </View>
           <View
-            className="w-full max-w-2xl self-center gap-2 border-t border-border bg-surface px-container pt-3"
+            className="border-t border-border-subtle bg-surface"
             style={{ paddingBottom: insets.bottom + 12 }}
           >
-            {create.isError && (
-              <Text
-                accessibilityRole="alert"
-                className="font-body text-sm text-text"
-              >
-                {t('comments.sendError')}
-              </Text>
-            )}
-            <TextInput
-              ref={inputRef}
-              value={text}
-              editable={!create.isPending && !comments.isError}
-              onChangeText={setText}
-              accessibilityLabel={t('comments.placeholder')}
-              placeholder={t('comments.placeholder')}
-              placeholderTextColor={c.t2}
-              maxLength={MAX_COMMENT_LENGTH}
-              returnKeyType="send"
-              onSubmitEditing={submitComment}
-              className="min-h-12 rounded-xl bg-sr px-4 py-3 font-body text-base text-text outline-none focus:border-accent"
-            />
-            <View className="flex-row flex-wrap items-center justify-between gap-3">
-              <View className="flex-row items-center gap-2">
-                <Switch
-                  value={containsSpoilers}
+            <View className="w-full max-w-[680px] self-center gap-2.5 px-4 pt-3">
+              {create.isError && (
+                <Text
+                  accessibilityRole="alert"
+                  className="rounded-lg bg-error-bg p-3 font-body text-sm text-error"
+                >
+                  {t('comments.sendError')}
+                </Text>
+              )}
+              <TextInput
+                value={text}
+                editable={!create.isPending && !comments.isError}
+                onChangeText={setText}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                accessibilityLabel={t('comments.placeholder')}
+                placeholder={t('comments.placeholder')}
+                placeholderTextColor={c.t2}
+                maxLength={MAX_COMMENT_LENGTH}
+                returnKeyType="send"
+                onSubmitEditing={submitComment}
+                className={`min-h-12 rounded-xl border-2 bg-surface px-3 py-2 font-body text-base text-text web:outline-none ${focused ? 'border-accent' : 'border-control-border'}`}
+              />
+              <View className="flex-row flex-wrap items-center justify-between gap-3">
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityState={{
+                    checked: containsSpoilers,
+                    disabled: create.isPending
+                  }}
+                  aria-checked={containsSpoilers}
                   disabled={create.isPending}
-                  onValueChange={setContainsSpoilers}
+                  onPress={() => setContainsSpoilers((value) => !value)}
                   accessibilityLabel={t('book.spoilers')}
-                  trackColor={{ false: c.sh, true: c.accent }}
-                />
-                <Text className="font-body text-sm text-text">
-                  {t('book.spoilers')}
-                </Text>
+                  className="min-h-11 flex-row items-center gap-2 rounded-md px-1 hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <View
+                    className={`h-6 w-10 justify-center rounded-full border px-0.5 ${containsSpoilers ? 'items-end border-accent-solid bg-accent-solid' : 'items-start border-control-border bg-sr'}`}
+                  >
+                    <View
+                      className={`h-4 w-4 rounded-full ${containsSpoilers ? 'bg-on-accent' : 'bg-t2'}`}
+                    />
+                  </View>
+                  <Text className="font-body text-sm text-text">
+                    {t('book.spoilers')}
+                  </Text>
+                </Pressable>
+                <View className="ml-auto">
+                  <Button
+                    label={t('comments.send')}
+                    onPress={submitComment}
+                    disabled={comments.isError || !text.trim()}
+                    loading={create.isPending}
+                    icon={
+                      <Send
+                        size={18}
+                        color={
+                          comments.isError || !text.trim() ? c.t2 : c.onAccent
+                        }
+                      />
+                    }
+                  />
+                </View>
               </View>
-              <Pressable
-                onPress={submitComment}
-                disabled={create.isPending || comments.isError || !text.trim()}
-                accessibilityRole="button"
-                accessibilityLabel={t('comments.send')}
-                accessibilityState={{
-                  disabled: create.isPending || comments.isError || !text.trim()
-                }}
-                className="min-h-12 flex-row items-center justify-center gap-2 rounded-md bg-sr px-4 py-3 active:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                {create.isPending ? (
-                  <ActivityIndicator color={c.text} />
-                ) : (
-                  <Send size={20} color={c.text} />
-                )}
-                <Text className="font-body-sb text-sm text-text">
-                  {t('comments.send')}
-                </Text>
-              </Pressable>
             </View>
           </View>
         </>
