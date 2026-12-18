@@ -10,7 +10,10 @@ const mockMutation = {
 jest.mock('~/features/notifications/hooks/usePushOptIn', () => ({
   usePushOptIn: () => mockMutation
 }))
-jest.mock('~/theme/stitch', () => ({ useStitchTheme: () => ({}) }))
+jest.mock('~/theme/colors', () => ({
+  ...jest.requireActual('~/theme/colors'),
+  useColors: () => ({})
+}))
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))

@@ -25,8 +25,10 @@ jest.mock('~/features/user/hooks/useNotificationPreferences', () => ({
 jest.mock('~/features/notifications/hooks/usePushOptIn', () => ({
   usePushOptIn: () => mockPush
 }))
-jest.mock('~/theme/colors', () => ({ useColors: () => ({}) }))
-jest.mock('~/theme/stitch', () => ({ useStitchTheme: () => ({}) }))
+jest.mock('~/theme/colors', () => ({
+  ...jest.requireActual('~/theme/colors'),
+  useColors: () => ({})
+}))
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))

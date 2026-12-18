@@ -11,7 +11,10 @@ jest.mock('~/features/share/hooks/useShareCard', () => ({
     isSharing: mockSharing
   })
 }))
-jest.mock('~/theme/stitch', () => ({ useStitchTheme: () => ({}) }))
+jest.mock('~/theme/colors', () => ({
+  ...jest.requireActual('~/theme/colors'),
+  useColors: () => ({})
+}))
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))

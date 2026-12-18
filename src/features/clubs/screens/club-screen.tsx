@@ -17,8 +17,8 @@ import { useClubMembership } from '~/features/clubs/hooks/useClubMembership'
 import type { ClubDetail } from '~/features/clubs/clubs.queries'
 import { useColors } from '~/theme/colors'
 import { useTranslation } from 'react-i18next'
-import { StitchFeedback } from '~/components/ui/StitchFeedback'
-import { StitchLoading } from '~/components/ui/StitchLoading'
+import { StateView } from '~/components/ui/StateView'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
 import { ClubActionsSheet } from '~/features/clubs/components/ClubActionsSheet'
 
 // Distingue el acceso al club, la espera de membresía y los fallos recuperables sin inventar permisos.
@@ -41,7 +41,7 @@ export default function ClubScreen() {
         className="flex-1 bg-bg items-center justify-center"
         style={{ paddingTop: insets.top }}
       >
-        <StitchLoading />
+        <ListSkeleton />
       </View>
     )
   }
@@ -49,7 +49,7 @@ export default function ClubScreen() {
   if (query.isError && !club) {
     return (
       <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
-        <StitchFeedback
+        <StateView
           kind="error"
           title={t('clubStates.loadError')}
           message={t('communityStates.retryHint')}
@@ -80,7 +80,7 @@ export default function ClubScreen() {
         className="flex-1 bg-bg items-center justify-center px-8"
         style={{ paddingTop: insets.top }}
       >
-        <StitchFeedback
+        <StateView
           kind="private"
           title={t('clubStates.unavailable')}
           message={t('communityStates.unavailableHint')}
@@ -95,7 +95,7 @@ export default function ClubScreen() {
   if (isMember && !club.conversationId) {
     return (
       <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
-        <StitchFeedback
+        <StateView
           kind="error"
           title={t('clubStates.chatUnavailable')}
           message={t('clubStates.chatUnavailableHint')}
@@ -279,7 +279,7 @@ export default function ClubScreen() {
           </Pressable>
         )}
         {membership.isError && (
-          <StitchFeedback
+          <StateView
             kind="error"
             title={t('clubStates.membershipError')}
             message={t('clubStates.membershipHint')}

@@ -11,18 +11,30 @@ import {
 } from 'react-native'
 import { ChevronDown, MessageCircle, Users, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useStitchTheme } from '~/theme/stitch'
+import { useColors } from '~/theme/colors'
 
-// Agrupa los accesos a la comunidad en un menú que escapa al recorte de la cabecera.
+const focus =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent'
+const destinations = [
+  { path: '/clubs', icon: Users, label: 'clubs', hint: 'clubsHint' },
+  {
+    path: '/messages',
+    icon: MessageCircle,
+    label: 'messages',
+    hint: 'messagesHint'
+  }
+] as const
+
+// Agrupa los destinos de comunidad en un menú móvil que puede abrirse sobre la pantalla.
 export function CommunityMenu() {
   const [open, setOpen] = useState(false)
-  const c = useStitchTheme()
+  const c = useColors()
   const router = useRouter()
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
 
-  // Cierra el menú antes de abrir el destino para no dejarlo sobre la pantalla siguiente.
+  // Cierra el menú antes de abrir el destino.
   function navigate(path: '/clubs' | '/messages') {
     setOpen(false)
     router.push(path)
@@ -35,22 +47,14 @@ export function CommunityMenu() {
         accessibilityRole="button"
         accessibilityLabel={t('communityMenu.title')}
         accessibilityState={{ expanded: open }}
-        className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-        style={{
-          minHeight: 44,
-          paddingHorizontal: 12,
-          borderRadius: 999,
-          backgroundColor: c.muted,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 6
-        }}
+        aria-expanded={open}
+        className={`min-h-10 shrink flex-row items-center gap-1.5 rounded-full border border-border-subtle bg-sr px-3.5 py-1.5 ${focus}`}
       >
         <Users size={18} color={c.text} />
-        <Text style={{ fontFamily: c.label, fontSize: 14, color: c.text }}>
+        <Text className="shrink font-body-sb text-sm text-text">
           {t('communityMenu.title')}
         </Text>
-        <ChevronDown size={16} color={c.secondary} />
+        <ChevronDown size={16} color={c.t2} />
       </Pressable>
       <Modal
         visible={open}
@@ -59,113 +63,56 @@ export function CommunityMenu() {
         onRequestClose={() => setOpen(false)}
         statusBarTranslucent
       >
-        <View style={{ flex: 1 }}>
+        <View className="flex-1">
           <Pressable
             accessible={false}
             importantForAccessibility="no"
             onPress={() => setOpen(false)}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              backgroundColor: 'rgba(0,0,0,0.3)'
-            }}
+            className="absolute inset-0 bg-black/30"
           />
           <View
             accessibilityViewIsModal
+            className="mx-container self-end gap-1 rounded-[16px] border border-border-subtle bg-surface p-3"
             style={{
               marginTop: insets.top + 64,
-              marginRight: 16,
-              marginLeft: 16,
-              alignSelf: 'flex-end',
               width: Math.min(288, Math.max(0, width - 32)),
               maxHeight: Math.max(0, height - insets.top - insets.bottom - 80),
-              padding: 12,
-              borderRadius: 12,
-              backgroundColor: c.surface,
-              gap: 4
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.14)'
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View className="flex-row items-center">
               <Text
                 accessibilityRole="header"
-                style={{
-                  flex: 1,
-                  paddingLeft: 12,
-                  fontFamily: c.heading,
-                  fontSize: 22,
-                  color: c.text
-                }}
+                className="flex-1 pl-3 font-display-sb text-lg text-text"
               >
                 {t('communityMenu.title')}
               </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('common.close')}
-                className="focus-visible:outline focus-visible:outline-2"
                 onPress={() => setOpen(false)}
-                style={{
-                  width: 44,
-                  height: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
+                className={`h-11 w-11 items-center justify-center rounded-md hover:bg-sr active:bg-sr ${focus}`}
               >
                 <X size={20} color={c.text} />
               </Pressable>
             </View>
             <ScrollView
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ gap: 4 }}
+              contentContainerClassName="gap-1"
             >
-              {(
-                [
-                  {
-                    path: '/clubs',
-                    icon: Users,
-                    label: 'clubs',
-                    hint: 'clubsHint'
-                  },
-                  {
-                    path: '/messages',
-                    icon: MessageCircle,
-                    label: 'messages',
-                    hint: 'messagesHint'
-                  }
-                ] as const
-              ).map(({ path, icon: Icon, label, hint }) => (
+              {destinations.map(({ path, icon: Icon, label, hint }) => (
                 <Pressable
                   key={path}
                   onPress={() => navigate(path)}
                   accessibilityRole="button"
-                  className="focus-visible:outline focus-visible:outline-2"
-                  style={({ pressed }) => ({
-                    minHeight: 64,
-                    flexDirection: 'row',
-                    gap: 12,
-                    alignItems: 'center',
-                    padding: 12,
-                    borderRadius: 8,
-                    backgroundColor: pressed ? c.muted : c.surface
-                  })}
+                  className={`min-h-16 flex-row items-center gap-3 rounded-md p-3 hover:bg-sr active:bg-sr ${focus}`}
                 >
                   <Icon size={22} color={c.text} />
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text
-                      style={{
-                        fontFamily: c.label,
-                        color: c.text,
-                        fontSize: 16
-                      }}
-                    >
+                  <View className="flex-1 gap-1">
+                    <Text className="font-body-sb text-base text-text">
                       {t(`communityMenu.${label}`)}
                     </Text>
-                    <Text
-                      style={{
-                        fontFamily: c.body,
-                        color: c.secondary,
-                        fontSize: 14
-                      }}
-                    >
+                    <Text className="font-body text-sm text-t2">
                       {t(`communityMenu.${hint}`)}
                     </Text>
                   </View>

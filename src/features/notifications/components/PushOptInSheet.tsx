@@ -2,14 +2,14 @@ import { useRef } from 'react'
 import { Bell } from 'lucide-react-native'
 import { Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { StitchSheet } from '~/components/ui/StitchSheet'
-import { StitchButton } from '~/components/ui/StitchButton'
-import { useStitchTheme } from '~/theme/stitch'
+import { BottomSheet } from '~/components/ui/BottomSheet'
+import { Button } from '~/components/ui/Button'
+import { useColors } from '~/theme/colors'
 import { usePushOptIn } from '../hooks/usePushOptIn'
 
 // Explica el permiso contextual y distingue la preferencia guardada del permiso concedido por el sistema.
 export function PushOptInSheet({ onClose }: { onClose: () => void }) {
-  const c = useStitchTheme()
+  const c = useColors()
   const { t } = useTranslation()
   const mutation = usePushOptIn()
   const running = useRef(false)
@@ -37,41 +37,22 @@ export function PushOptInSheet({ onClose }: { onClose: () => void }) {
 
   const declined = mutation.data && !mutation.data.enabled
   return (
-    <StitchSheet
+    <BottomSheet
       title={t('notifications.pushTitle')}
       onClose={dismiss}
       busy={mutation.isPending}
     >
       <Bell size={32} color={c.text} accessible={false} />
-      <Text
-        style={{
-          fontFamily: c.body,
-          fontSize: 16,
-          lineHeight: 24,
-          color: c.secondary
-        }}
-      >
+      <Text className="font-body text-base text-t2">
         {t('notifications.pushBody')}
       </Text>
-      <Text
-        style={{
-          fontFamily: c.body,
-          fontSize: 16,
-          lineHeight: 24,
-          color: c.secondary
-        }}
-      >
+      <Text className="font-body text-base text-t2">
         {t('pushPermission.systemHint')}
       </Text>
       {mutation.isError && (
         <Text
           accessibilityRole="alert"
-          style={{
-            fontFamily: c.body,
-            fontSize: 16,
-            lineHeight: 24,
-            color: c.error
-          }}
+          className="font-body text-base text-error"
         >
           {t('pushPermission.error')}
         </Text>
@@ -80,32 +61,27 @@ export function PushOptInSheet({ onClose }: { onClose: () => void }) {
         <>
           <Text
             accessibilityRole="alert"
-            style={{
-              fontFamily: c.body,
-              fontSize: 16,
-              lineHeight: 24,
-              color: c.text
-            }}
+            className="font-body text-base text-text"
           >
             {t('pushPermission.declined')}
           </Text>
-          <StitchButton label={t('common.close')} onPress={onClose} />
+          <Button label={t('common.close')} onPress={onClose} />
         </>
       ) : (
         <>
-          <StitchButton
+          <Button
             label={t('notifications.pushEnable')}
             onPress={() => submit(true)}
             loading={mutation.isPending}
           />
-          <StitchButton
+          <Button
             label={t('notifications.pushNotNow')}
             onPress={dismiss}
-            secondary
+            variant="secondary"
             disabled={mutation.isPending}
           />
         </>
       )}
-    </StitchSheet>
+    </BottomSheet>
   )
 }

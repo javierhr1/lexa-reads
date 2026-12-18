@@ -39,7 +39,6 @@ jest.mock('~/features/chat/components/MessageActionsSheet', () => ({
 }))
 jest.mock('~/stores/auth.store', () => ({ useAuthStore: () => 'me' }))
 jest.mock('~/theme/colors', () => ({ useColors: () => ({}) }))
-jest.mock('~/theme/stitch', () => ({ useStitchTheme: () => ({}) }))
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))

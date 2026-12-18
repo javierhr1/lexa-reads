@@ -10,8 +10,8 @@ import { useAuthStore } from '~/stores/auth.store'
 import { useColors } from '~/theme/colors'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { StitchFeedback } from '~/components/ui/StitchFeedback'
-import { StitchLoading } from '~/components/ui/StitchLoading'
+import { StateView } from '~/components/ui/StateView'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
 
 // No habilita el compositor hasta conocer la conversación, su destinatario y los permisos.
 export default function DMThreadScreen() {
@@ -126,7 +126,7 @@ export default function DMThreadScreen() {
             </Pressable>
           </View>
           {respond.isError && (
-            <StitchFeedback
+            <StateView
               kind="error"
               title={t('communityStates.requestError')}
               message={t('communityStates.requestRetryHint')}
@@ -142,9 +142,9 @@ export default function DMThreadScreen() {
       <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
         {header}
         {metaQuery.isPending ? (
-          <StitchLoading />
+          <ListSkeleton />
         ) : (
-          <StitchFeedback
+          <StateView
             kind="error"
             title={t('communityStates.conversationError')}
             message={t('communityStates.retryHint')}
@@ -165,7 +165,7 @@ export default function DMThreadScreen() {
     return (
       <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
         {header}
-        <StitchFeedback
+        <StateView
           kind="private"
           title={t('communityStates.unavailableConversation')}
           message={t('communityStates.unavailableHint')}

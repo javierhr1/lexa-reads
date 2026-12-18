@@ -1,9 +1,9 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { BottomSheet } from './BottomSheet'
-import { useColors } from '~/theme/colors'
+import { Button } from './Button'
 
-// Confirma operaciones destructivas en móvil y web y conserva el error para poder reintentarlas.
+// Confirma operaciones destructivas y conserva el diálogo abierto para reintentar tras un error.
 export function ConfirmDialog({
   title,
   description,
@@ -22,44 +22,32 @@ export function ConfirmDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const c = useColors()
   return (
-    <BottomSheet
-      title={title}
-      onClose={() => {
-        if (!pending) onClose()
-      }}
-    >
-      <Text className="font-body text-xs text-t2">{description}</Text>
+    <BottomSheet title={title} onClose={onClose} busy={pending}>
+      <Text className="font-body text-sm leading-[21px] text-t2">
+        {description}
+      </Text>
       {error && (
-        <Text accessibilityRole="alert" className="font-body text-xs text-text">
+        <Text
+          accessibilityRole="alert"
+          className="rounded-md bg-error-bg p-3 font-body text-sm text-error"
+        >
           {error}
         </Text>
       )}
       <View className="gap-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: pending }}
-          disabled={pending}
+        <Button
+          label={confirmLabel ?? t('common.delete')}
           onPress={onConfirm}
-          className="min-h-12 flex-row items-center justify-center gap-2 rounded-md border border-border bg-sr px-4 py-3 active:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {pending && <ActivityIndicator color={c.text} />}
-          <Text className="font-body-sb text-xs text-text">
-            {confirmLabel ?? t('common.delete')}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: pending }}
-          disabled={pending}
+          variant="destructive"
+          loading={pending}
+        />
+        <Button
+          label={t('common.cancel')}
           onPress={onClose}
-          className="min-h-12 items-center justify-center rounded-md px-4 py-3 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <Text className="font-body-sb text-xs text-text">
-            {t('common.cancel')}
-          </Text>
-        </Pressable>
+          variant="secondary"
+          disabled={pending}
+        />
       </View>
     </BottomSheet>
   )

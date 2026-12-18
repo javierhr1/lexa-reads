@@ -13,8 +13,8 @@ import {
 } from '~/features/user/hooks/useNotificationPreferences'
 import { usePushOptIn } from '~/features/notifications/hooks/usePushOptIn'
 import { PushOptInSheet } from '~/features/notifications/components/PushOptInSheet'
-import { StitchFeedback } from '~/components/ui/StitchFeedback'
-import { StitchLoading } from '~/components/ui/StitchLoading'
+import { StateView } from '~/components/ui/StateView'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
 import { useColors } from '~/theme/colors'
 
 // Mantiene los ajustes existentes y recupera los errores sin solicitar permisos de forma implícita.
@@ -93,9 +93,9 @@ export default function NotificationSettingsScreen() {
       </View>
 
       {preferences.isPending ? (
-        <StitchLoading />
+        <ListSkeleton />
       ) : preferences.isError && !prefs ? (
-        <StitchFeedback
+        <StateView
           kind="error"
           title={t('common.error')}
           message={t('communityStates.retryHint')}
@@ -113,7 +113,7 @@ export default function NotificationSettingsScreen() {
           contentContainerStyle={{ paddingBottom: 48 }}
         >
           {preferences.isError && (
-            <StitchFeedback
+            <StateView
               kind="error"
               title={t('communityStates.refreshError')}
               message={t('communityStates.cachedHint')}
@@ -127,13 +127,13 @@ export default function NotificationSettingsScreen() {
             />
           )}
           {prefs === null && (
-            <StitchFeedback
+            <StateView
               title={t('notifSettings.noPreferencesTitle')}
               message={t('notifSettings.noPreferencesHint')}
             />
           )}
           {(upsert.isError || pushOptIn.isError) && (
-            <StitchFeedback
+            <StateView
               kind="error"
               title={t('common.error')}
               message={t('consent.saveError')}

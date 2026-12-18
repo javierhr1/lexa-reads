@@ -5,6 +5,9 @@ const { chromium } = require(
     paths: [process.env.LEXA_BROWSER_MODULES || process.cwd()]
   })
 )
+const {
+  themes: { dark }
+} = require('../src/theme/tokens.json')
 const { fixture } = require('./check-auth-preview.cjs')
 const base = process.env.LEXA_LIBRARY_PREVIEW_URL || 'http://localhost:8082'
 const errors = []
@@ -215,7 +218,10 @@ async function main() {
     }
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.waitForFunction(
-      () => document.querySelector('svg')?.getAttribute('stroke') === '#9E9488'
+      (stroke) =>
+        document.querySelector('[role="tab"] svg')?.getAttribute('stroke') ===
+        stroke,
+      dark.t2
     )
     await page.screenshot({ path: '.expo/library-preview/library-dark.png' })
     await f.context.close()

@@ -3,7 +3,7 @@ import { CommunityMenu } from '~/features/feed/components/CommunityMenu'
 
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
-jest.mock('~/theme/stitch', () => ({ useStitchTheme: () => ({}) }))
+jest.mock('~/theme/colors', () => ({ useColors: () => ({}) }))
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))

@@ -9,7 +9,7 @@ import {
   View
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { StitchFeedback } from '~/components/ui/StitchFeedback'
+import { StateView } from '~/components/ui/StateView'
 import { ReportSheet } from '~/features/user/components/ReportSheet'
 import { useAuthStore } from '~/stores/auth.store'
 import { useColors } from '~/theme/colors'
@@ -122,7 +122,7 @@ export function ChatThread({
         </View>
       ) : query.isError && !data ? (
         <View className="flex-1 justify-center">
-          <StitchFeedback
+          <StateView
             kind="error"
             title={t('chatStates.loadError')}
             message={t('chatStates.loadErrorHint')}
@@ -148,7 +148,7 @@ export function ChatThread({
           contentContainerStyle={{ paddingVertical: 8 }}
           ListEmptyComponent={
             <View style={{ transform: [{ scaleY: -1 }] }}>
-              <StitchFeedback
+              <StateView
                 title={t('chatStates.emptyTitle')}
                 message={t(
                   canSend ? 'chatStates.emptyHint' : 'chatStates.waitingHint'
@@ -158,7 +158,7 @@ export function ChatThread({
           }
           ListFooterComponent={
             query.isFetchNextPageError ? (
-              <StitchFeedback
+              <StateView
                 kind="error"
                 title={t('chatStates.olderError')}
                 message={t('chatStates.olderErrorHint')}
@@ -193,7 +193,7 @@ export function ChatThread({
       )}
 
       {sendMutation.isError && (
-        <StitchFeedback
+        <StateView
           kind="error"
           title={t('chatStates.sendError')}
           message={t('chatStates.sendErrorHint')}

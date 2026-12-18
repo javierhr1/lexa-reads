@@ -18,9 +18,9 @@ import { cn } from '~/lib/utils'
 import { useColors } from '~/theme/colors'
 import { useChangePassword } from '../hooks/useChangePassword'
 import { useAuthStore } from '~/stores/auth.store'
-import { StitchSheet } from '~/components/ui/StitchSheet'
-import { StitchFeedback } from '~/components/ui/StitchFeedback'
-import { StitchButton } from '~/components/ui/StitchButton'
+import { BottomSheet } from '~/components/ui/BottomSheet'
+import { StateView } from '~/components/ui/StateView'
+import { Button } from '~/components/ui/Button'
 
 const alpha = (hex: string, op: number) => {
   const n = parseInt(hex.replace('#', ''), 16)
@@ -270,7 +270,7 @@ export default function ChangePasswordScreen() {
         </View>
 
         {mutation.isError && (
-          <StitchFeedback
+          <StateView
             kind="error"
             title={t('changePasswordResult.errorTitle')}
             message={t('changePasswordResult.errorHint')}
@@ -301,12 +301,9 @@ export default function ChangePasswordScreen() {
         </Pressable>
       </ScrollView>
       {saved && (
-        <StitchSheet title={t('changePasswordResult.success')} onClose={finish}>
-          <StitchButton
-            label={t('changePasswordResult.return')}
-            onPress={finish}
-          />
-        </StitchSheet>
+        <BottomSheet title={t('changePasswordResult.success')} onClose={finish}>
+          <Button label={t('changePasswordResult.return')} onPress={finish} />
+        </BottomSheet>
       )}
     </KeyboardAvoidingView>
   )

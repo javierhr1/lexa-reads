@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react'
 import { Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { StitchButton } from '~/components/ui/StitchButton'
-import { StitchSheet } from '~/components/ui/StitchSheet'
-import { useStitchTheme } from '~/theme/stitch'
+import { Button } from '~/components/ui/Button'
+import { BottomSheet } from '~/components/ui/BottomSheet'
 import type { ChatMessage } from '../chat.queries'
 import { useDeleteMessage } from '../hooks/useDeleteMessage'
 
@@ -28,7 +27,6 @@ export function MessageActionsSheet({
   const [confirming, setConfirming] = useState(false)
   const remove = useDeleteMessage(conversationId)
   const deleting = useRef(false)
-  const c = useStitchTheme()
   const { t } = useTranslation()
 
   // El mensaje sigue disponible y el diálogo abierto si el servidor rechaza la operación.
@@ -44,7 +42,7 @@ export function MessageActionsSheet({
   }
 
   return (
-    <StitchSheet
+    <BottomSheet
       title={t(
         confirming ? 'chatStates.deleteTitle' : 'chatStates.messageOptions'
       )}
@@ -53,81 +51,66 @@ export function MessageActionsSheet({
       }}
       busy={remove.isPending}
     >
-      <Text
-        numberOfLines={4}
-        style={{
-          fontFamily: c.body,
-          color: c.secondary,
-          fontSize: 16,
-          lineHeight: 24
-        }}
-      >
+      <Text numberOfLines={4} className="font-body text-base text-t2">
         {message.body}
       </Text>
       {confirming ? (
         <>
-          <Text
-            style={{
-              fontFamily: c.body,
-              color: c.text,
-              fontSize: 16,
-              lineHeight: 24
-            }}
-          >
+          <Text className="font-body text-base text-text">
             {t('chatStates.deleteHint')}
           </Text>
           {remove.isError && (
             <Text
               accessibilityRole="alert"
-              style={{ fontFamily: c.body, fontSize: 16, color: c.error }}
+              className="font-body text-base text-error"
             >
               {t('chatStates.deleteError')}
             </Text>
           )}
-          <StitchButton
+          <Button
             label={t('common.delete')}
             onPress={confirmDelete}
-            destructive
+            variant="destructive"
             loading={remove.isPending}
           />
-          <StitchButton
+          <Button
             label={t('common.cancel')}
             onPress={() => {
               if (!deleting.current) setConfirming(false)
             }}
-            secondary
+            variant="secondary"
             disabled={remove.isPending}
           />
         </>
       ) : (
         <>
-          <StitchButton
+          <Button
             label={t('chatStates.reply')}
             onPress={() => {
               onReply(message)
               onClose()
             }}
-            secondary
+            variant="secondary"
             disabled={!canReply}
           />
           {isOwn ? (
-            <StitchButton
+            <Button
               label={t('common.delete')}
               onPress={() => setConfirming(true)}
-              destructive
+              variant="destructive"
             />
           ) : (
-            <StitchButton
+            <Button
               label={t('chatStates.report')}
               onPress={() => {
                 onReport(message)
                 onClose()
               }}
-              secondary
+              variant="secondary"
             />
           )}
         </>
       )}
-    </StitchSheet>
+    </BottomSheet>
   )
 }

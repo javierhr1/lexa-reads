@@ -34,7 +34,9 @@ export default function LibraryScreen() {
   const { t } = useTranslation()
   const colors = useColors()
   const { width } = useWindowDimensions()
-  const contentWidth = Math.min(width, 960)
+  // Calcula la cuadrícula con el espacio que queda al lado del sidebar.
+  const effectiveWidth = width >= 1024 ? width - 244 : width
+  const contentWidth = Math.min(effectiveWidth, 960)
   const columns = contentWidth < 600 ? 2 : contentWidth < 840 ? 3 : 4
   const itemWidth = Math.floor((contentWidth - 36) / columns) - 16
   const [activeTab, setActiveTab] = useState<BookStatus>('reading')

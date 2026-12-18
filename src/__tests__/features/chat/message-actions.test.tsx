@@ -6,7 +6,10 @@ const mockRemove = { mutate: jest.fn(), isPending: false, isError: false }
 jest.mock('~/features/chat/hooks/useDeleteMessage', () => ({
   useDeleteMessage: () => mockRemove
 }))
-jest.mock('~/theme/stitch', () => ({ useStitchTheme: () => ({}) }))
+jest.mock('~/theme/colors', () => ({
+  ...jest.requireActual('~/theme/colors'),
+  useColors: () => ({})
+}))
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))

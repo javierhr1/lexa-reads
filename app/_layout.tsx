@@ -3,16 +3,12 @@ import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular'
 import { Newsreader_400Regular_Italic } from '@expo-google-fonts/newsreader/400Regular_Italic'
 import { Newsreader_600SemiBold } from '@expo-google-fonts/newsreader/600SemiBold'
 import { Newsreader_700Bold } from '@expo-google-fonts/newsreader/700Bold'
-import { Inter_300Light } from '@expo-google-fonts/inter/300Light'
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium'
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold'
 import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium'
 import { Newsreader_500Medium_Italic } from '@expo-google-fonts/newsreader/500Medium_Italic'
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular'
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium'
 import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold'
+import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -49,16 +45,12 @@ function RootLayout() {
     Newsreader_400Regular_Italic,
     Newsreader_600SemiBold,
     Newsreader_700Bold,
-    Inter_300Light,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
     Newsreader_500Medium,
     Newsreader_500Medium_Italic,
     DMSans_400Regular,
     DMSans_500Medium,
-    DMSans_600SemiBold
+    DMSans_600SemiBold,
+    DMSans_700Bold
   })
 
   // Refresca las consultas al volver a primer plano sin duplicar la renovación de Supabase.

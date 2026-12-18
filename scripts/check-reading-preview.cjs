@@ -5,6 +5,9 @@ const { chromium } = require(
     paths: [process.env.LEXA_BROWSER_MODULES || process.cwd()]
   })
 )
+const {
+  themes: { dark }
+} = require('../src/theme/tokens.json')
 const { fixture } = require('./check-auth-preview.cjs')
 const base = process.env.LEXA_READING_PREVIEW_URL || 'http://localhost:8082'
 const errors = []
@@ -367,10 +370,11 @@ async function entries(browser) {
       await page.screenshot({ path: `.expo/reading-preview/${entry}.png` })
       await page.emulateMedia({ colorScheme: 'dark' })
       await page.waitForFunction(
-        () =>
+        (stroke) =>
           document
             .querySelector('[aria-label="Puntuar con 1 de 5 estrellas"] svg')
-            ?.getAttribute('stroke') === '#F0EAE2'
+            ?.getAttribute('stroke') === stroke,
+        dark.text
       )
       await page.screenshot({ path: `.expo/reading-preview/${entry}-dark.png` })
       if (entry === 'list') {

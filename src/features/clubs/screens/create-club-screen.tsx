@@ -14,10 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCreateClub } from '~/features/clubs/hooks/useCreateClub'
 import type { ClubVisibility } from '~/features/clubs/clubs.queries'
 import { useColors } from '~/theme/colors'
-import { StitchFeedback } from '~/components/ui/StitchFeedback'
-import { StitchSheet } from '~/components/ui/StitchSheet'
-import { StitchButton } from '~/components/ui/StitchButton'
-import { useStitchTheme } from '~/theme/stitch'
+import { StateView } from '~/components/ui/StateView'
+import { BottomSheet } from '~/components/ui/BottomSheet'
+import { Button } from '~/components/ui/Button'
 
 // Conserva el formulario existente y añade validación, recuperación y descarte explícito.
 export default function NewClubScreen() {
@@ -25,7 +24,6 @@ export default function NewClubScreen() {
   const insets = useSafeAreaInsets()
   const c = useColors()
   const { t } = useTranslation()
-  const stitch = useStitchTheme()
   const posting = useRef(false)
 
   const [name, setName] = useState('')
@@ -180,7 +178,7 @@ export default function NewClubScreen() {
         </View>
 
         {create.isError && (
-          <StitchFeedback
+          <StateView
             kind="error"
             title={t('clubStates.createError')}
             message={t('clubStates.createErrorHint')}
@@ -206,30 +204,23 @@ export default function NewClubScreen() {
         </Pressable>
       </ScrollView>
       {discard && (
-        <StitchSheet
+        <BottomSheet
           title={t('clubStates.discardTitle')}
           onClose={() => setDiscard(false)}
         >
-          <Text
-            style={{
-              fontFamily: stitch.body,
-              fontSize: 16,
-              lineHeight: 24,
-              color: stitch.secondary
-            }}
-          >
+          <Text className="font-body text-base text-t2">
             {t('clubStates.discardHint')}
           </Text>
-          <StitchButton
+          <Button
             label={t('clubStates.continueEditing')}
             onPress={() => setDiscard(false)}
           />
-          <StitchButton
+          <Button
             label={t('clubStates.discard')}
             onPress={() => router.back()}
-            destructive
+            variant="destructive"
           />
-        </StitchSheet>
+        </BottomSheet>
       )}
     </View>
   )

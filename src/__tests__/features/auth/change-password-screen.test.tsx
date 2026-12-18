@@ -20,9 +20,10 @@ jest.mock('~/lib/utils', () => ({
   cn: (...values: string[]) => values.filter(Boolean).join(' ')
 }))
 jest.mock('~/theme/colors', () => ({
+  ...jest.requireActual('~/theme/colors'),
+
   useColors: () => ({ accent: '#000000', success: '#008800' })
 }))
-jest.mock('~/theme/stitch', () => ({ useStitchTheme: () => ({}) }))
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))

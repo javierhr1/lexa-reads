@@ -1,31 +1,25 @@
-import { Pressable, Text, View } from 'react-native'
+import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { StateView } from './StateView'
 
 interface ErrorStateProps {
   onRetry?: () => void
   message?: string
 }
 
-/** Estado de error estándar con acción "Reintentar" (UX-2). */
+// Centra el estado de error compartido y conserva la acción opcional de reintento.
 export function ErrorState({ onRetry, message }: ErrorStateProps) {
   const { t } = useTranslation()
   return (
-    <View className="flex-1 items-center justify-center px-8 gap-3">
-      <Text className="font-display-sb text-lg text-text text-center">
-        {message ?? t('common.error')}
-      </Text>
-      {onRetry ? (
-        <Pressable
-          onPress={onRetry}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.retry')}
-          className="mt-1 px-6 py-3 rounded-full bg-accent"
-        >
-          <Text className="font-body-sb text-sm text-on-accent">
-            {t('common.retry')}
-          </Text>
-        </Pressable>
-      ) : null}
+    <View className="flex-1 justify-center">
+      <StateView
+        kind="error"
+        title={t('common.error')}
+        message={message && message !== t('common.error') ? message : undefined}
+        action={
+          onRetry ? { label: t('common.retry'), onPress: onRetry } : undefined
+        }
+      />
     </View>
   )
 }

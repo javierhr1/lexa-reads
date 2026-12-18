@@ -5,6 +5,9 @@ const { chromium } = require(
     paths: [process.env.LEXA_BROWSER_MODULES || process.cwd()]
   })
 )
+const {
+  themes: { dark }
+} = require('../src/theme/tokens.json')
 const { fixture } = require('./check-auth-preview.cjs')
 const base = process.env.LEXA_REVIEWS_PREVIEW_URL || 'http://localhost:8082'
 const bookId = 'e4ceab5e-254f-4686-92cb-9118c85a4afe'
@@ -397,7 +400,9 @@ async function comments(browser) {
     }
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.waitForFunction(
-      () => document.querySelector('svg[stroke="#F0EAE2"]') !== null
+      (stroke) =>
+        document.querySelector('svg[stroke="' + stroke + '"]') !== null,
+      dark.text
     )
     await page.screenshot({ path: '.expo/reviews-preview/comments-dark.png' })
     console.log(

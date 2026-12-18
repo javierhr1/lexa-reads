@@ -2,12 +2,12 @@
 
 Avisos de las dos familias incluidas en la aplicación. Los textos se conservan de los paquetes instalados; este documento complementa el inventario OSS general pendiente de publicación.
 
-## Inter
+## DM Sans
 
-Fuente: `@expo-google-fonts/inter` 0.4.2, archivo `LICENSE_FONT`.
+Fuente: `@expo-google-fonts/dm-sans` 0.4.2, archivo `LICENSE_FONT`.
 
 ```text
-Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

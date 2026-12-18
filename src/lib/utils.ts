@@ -1,4 +1,3 @@
-import { fixed } from '~/theme/colors'
 import i18n from '~/lib/i18n'
 
 /*
@@ -206,40 +205,6 @@ export function generateSlug(text: string): string {
     .replace(/[\u0300-\u036f]/g, '') // elimina diacríticos
     .replace(/[^a-z0-9]+/g, '-') // espacios y no-alfanuméricos → guión
     .replace(/^-+|-+$/g, '') // recortar guiones extremos
-}
-
-/*
- * extractInitials — iniciales de un nombre para avatar fallback.
- *
- *   extractInitials("María García") → "MG"
- *   extractInitials("Alex") → "A"
- */
-export function extractInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((w) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-}
-
-/*
- * deriveAvatarColor — color determinista para un usuario a partir de su id/username.
- *
- * Usa un hash simple (djb2) para seleccionar un color de una paleta fija.
- * El mismo string siempre devuelve el mismo color — sin randomness.
- *
- *   deriveAvatarColor("javierh3r") → "#C4783A" (siempre el mismo)
- */
-const AVATAR_PALETTE = fixed.avatar.derived
-
-export function deriveAvatarColor(seed: string): string {
-  let hash = 5381
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 33) ^ seed.charCodeAt(i)
-  }
-  return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length]
 }
 
 /* ------------------------------------------------------------------ */

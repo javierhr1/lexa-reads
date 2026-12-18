@@ -1,6 +1,6 @@
 export const fonts = {
   serif: 'Newsreader',
-  sans: 'Inter'
+  sans: 'DM Sans'
 } as const
 
 // Use for StyleSheet / inline styles
@@ -9,11 +9,11 @@ export const fontFamily = {
   serifItalic: 'Newsreader_400Regular_Italic',
   serifSemiBold: 'Newsreader_600SemiBold',
   serifBold: 'Newsreader_700Bold',
-  sans: 'Inter_400Regular',
-  sansLight: 'Inter_300Light',
-  sansMedium: 'Inter_500Medium',
-  sansSemiBold: 'Inter_600SemiBold',
-  sansBold: 'Inter_700Bold'
+  sans: 'DMSans_400Regular',
+  sansLight: 'DMSans_400Regular',
+  sansMedium: 'DMSans_500Medium',
+  sansSemiBold: 'DMSans_600SemiBold',
+  sansBold: 'DMSans_700Bold'
 } as const
 
 export const fontSize = {

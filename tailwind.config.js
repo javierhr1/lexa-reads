@@ -45,6 +45,7 @@ module.exports = {
       fontFamily: {
         // Display — fuente de títulos y headings
         display: ['Newsreader_400Regular', 'serif'],
+        'display-md': ['Newsreader_500Medium', 'serif'],
         'auth-display': ['Newsreader_500Medium', 'serif'],
         'display-it': ['Newsreader_500Medium_Italic', 'serif'],
         'auth-body': ['DMSans_400Regular', 'sans-serif'],
@@ -55,11 +56,11 @@ module.exports = {
         'display-bold': ['Newsreader_700Bold', 'serif'],
 
         // Body — fuente de texto corriente
-        body: ['Inter_400Regular', 'sans-serif'],
-        'body-light': ['Inter_300Light', 'sans-serif'],
-        'body-md': ['Inter_500Medium', 'sans-serif'],
-        'body-sb': ['Inter_600SemiBold', 'sans-serif'],
-        'body-bold': ['Inter_700Bold', 'sans-serif']
+        body: ['DMSans_400Regular', 'sans-serif'],
+        'body-light': ['DMSans_400Regular', 'sans-serif'],
+        'body-md': ['DMSans_500Medium', 'sans-serif'],
+        'body-sb': ['DMSans_600SemiBold', 'sans-serif'],
+        'body-bold': ['DMSans_700Bold', 'sans-serif']
       },
 
       fontSize: {

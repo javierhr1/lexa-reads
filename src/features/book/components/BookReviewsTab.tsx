@@ -19,7 +19,7 @@ import {
 import { SpoilerText } from '~/features/reviews/components/SpoilerText'
 import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
 import { StarRating } from '~/components/ui/StarRating'
-import { UserAvatar } from '~/components/ui/UserAvatar'
+import { Avatar } from '~/components/ui/Avatar'
 import { useBookReviews } from '../hooks/useBookReviews'
 import { useMyReview } from '../hooks/useMyReview'
 import { useDeleteReview } from '../hooks/useDeleteReview'
@@ -116,7 +116,12 @@ function ReviewCard({
     <View className="bg-surface rounded-card p-4 border border-border mb-2.5">
       {/* Header: avatar + nombre + tiempo */}
       <View className="flex-row items-start gap-2.5 mb-2.5">
-        <UserAvatar user={user} size={30} />
+        <Avatar
+          displayName={user.display_name ?? user.username}
+          username={user.username}
+          avatarUrl={user.avatar_url}
+          size={30}
+        />
         <View className="flex-1">
           <Text className="font-body-sb text-base text-text">
             {user.display_name ?? user.username}

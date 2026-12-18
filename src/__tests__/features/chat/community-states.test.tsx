@@ -41,7 +41,6 @@ jest.mock('~/features/clubs/components/ClubCard', () => ({
   ClubCard: () => null
 }))
 jest.mock('~/theme/colors', () => ({ useColors: () => ({}) }))
-jest.mock('~/theme/stitch', () => ({ useStitchTheme: () => ({}) }))
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))

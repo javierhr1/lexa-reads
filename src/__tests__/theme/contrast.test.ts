@@ -23,6 +23,7 @@ describe.each(Object.entries(themes))(
         'text',
         't2',
         't3',
+        'accentText',
         'error',
         'success',
         'warning'
@@ -33,9 +34,25 @@ describe.each(Object.entries(themes))(
           ).toBeGreaterThanOrEqual(4.5)
     })
     it('mantiene legible el contenido de las acciones principales', () => {
-      expect(contrast(palette.accent, palette.onAccent)).toBeGreaterThanOrEqual(
+      expect(
+        contrast(palette.accentSolid, palette.onAccent)
+      ).toBeGreaterThanOrEqual(4.5)
+    })
+    it('contrasta los mensajes con sus fondos semánticos', () => {
+      expect(contrast(palette.error, palette.errorBg)).toBeGreaterThanOrEqual(
         4.5
       )
+      expect(
+        contrast(palette.success, palette.successBg)
+      ).toBeGreaterThanOrEqual(4.5)
     })
+    it.each(['bg', 'surface', 'sr'] as const)(
+      'distingue el borde del control sobre %s',
+      (surface) => {
+        expect(
+          contrast(palette.controlBorder, palette[surface])
+        ).toBeGreaterThanOrEqual(3)
+      }
+    )
   }
 )

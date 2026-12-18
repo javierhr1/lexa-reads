@@ -11,8 +11,8 @@ import {
 } from 'lucide-react-native'
 import { Avatar } from '~/components/ui/Avatar'
 import { BookCover } from '~/components/ui/BookCover'
-import { StitchSheet } from '~/components/ui/StitchSheet'
-import { StitchButton } from '~/components/ui/StitchButton'
+import { BottomSheet } from '~/components/ui/BottomSheet'
+import { Button } from '~/components/ui/Button'
 import { BookReadingSheet } from '~/features/book/components/BookReadingSheet'
 import { SpoilerText } from '~/features/reviews/components/SpoilerText'
 import { ReportSheet } from '~/features/user/components/ReportSheet'
@@ -178,27 +178,27 @@ export function FeedCard({ item }: { item: FeedItem }) {
         </View>
       </View>
       {showOptions && (
-        <StitchSheet
+        <BottomSheet
           title={t('feed.moreOptions')}
           onClose={() => setShowOptions(false)}
         >
-          <StitchButton
+          <Button
             label={t('feed.viewProfile')}
-            secondary
+            variant="secondary"
             onPress={() => {
               setShowOptions(false)
               router.push(`/user/${item.user.username}`)
             }}
           />
-          <StitchButton
+          <Button
             label={t('feed.reportPost')}
-            secondary
+            variant="secondary"
             onPress={() => {
               setShowOptions(false)
               setShowReport(true)
             }}
           />
-        </StitchSheet>
+        </BottomSheet>
       )}
       {isPeeking && (
         <BookReadingSheet

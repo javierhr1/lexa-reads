@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { useTranslation } from 'react-i18next'
-import { StitchFeedback } from '~/components/ui/StitchFeedback'
-import { StitchLoading } from '~/components/ui/StitchLoading'
+import { StateView } from '~/components/ui/StateView'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ConversationRow } from '~/features/chat/components/ConversationRow'
 import { useDMInbox } from '~/features/chat/hooks/useDMInbox'
@@ -98,9 +98,9 @@ export default function InboxScreen() {
       </View>
 
       {isLoading ? (
-        <StitchLoading />
+        <ListSkeleton />
       ) : isError && !data ? (
-        <StitchFeedback
+        <StateView
           kind="error"
           title={t('communityStates.inboxError')}
           message={t('communityStates.retryHint')}
@@ -121,7 +121,7 @@ export default function InboxScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             isError ? (
-              <StitchFeedback
+              <StateView
                 kind="error"
                 title={t('communityStates.refreshError')}
                 message={t('communityStates.cachedHint')}
@@ -137,7 +137,7 @@ export default function InboxScreen() {
           }
           ListEmptyComponent={
             !isError ? (
-              <StitchFeedback
+              <StateView
                 title={t(
                   tab === 'chats'
                     ? 'communityStates.noConversations'

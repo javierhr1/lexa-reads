@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { useTranslation } from 'react-i18next'
-import { StitchFeedback } from '~/components/ui/StitchFeedback'
-import { StitchLoading } from '~/components/ui/StitchLoading'
+import { StateView } from '~/components/ui/StateView'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ClubCard } from '~/features/clubs/components/ClubCard'
 import { useDiscoverClubs, useMyClubs } from '~/features/clubs/hooks/useClubs'
@@ -90,9 +90,9 @@ export default function ClubsScreen() {
       </View>
 
       {active.isPending ? (
-        <StitchLoading />
+        <ListSkeleton />
       ) : active.isError && !active.data ? (
-        <StitchFeedback
+        <StateView
           kind="error"
           title={t('communityStates.clubsError')}
           message={t('communityStates.retryHint')}
@@ -113,7 +113,7 @@ export default function ClubsScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             active.isError ? (
-              <StitchFeedback
+              <StateView
                 kind="error"
                 title={t('communityStates.refreshError')}
                 message={t('communityStates.cachedHint')}
@@ -129,7 +129,7 @@ export default function ClubsScreen() {
           }
           ListEmptyComponent={
             !active.isError ? (
-              <StitchFeedback
+              <StateView
                 title={t(
                   tab === 'mine'
                     ? 'communityStates.noClubs'

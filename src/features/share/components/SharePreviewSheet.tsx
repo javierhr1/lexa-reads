@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, Text } from 'react-native'
 import { Share2 } from 'lucide-react-native'
 import ViewShot from 'react-native-view-shot'
-import { StitchSheet } from '~/components/ui/StitchSheet'
-import { StitchButton } from '~/components/ui/StitchButton'
+import { BottomSheet } from '~/components/ui/BottomSheet'
+import { Button } from '~/components/ui/Button'
 import { useShareCard } from '../hooks/useShareCard'
-import { useStitchTheme } from '~/theme/stitch'
+import { useColors } from '~/theme/colors'
 
 // Previsualiza la pieza exacta antes de exportarla; mantiene la hoja montada mientras se comparte.
 export function SharePreviewSheet({
@@ -19,7 +19,7 @@ export function SharePreviewSheet({
   onClose: () => void
   containsSpoilers?: boolean
 }) {
-  const c = useStitchTheme()
+  const c = useColors()
   const { t } = useTranslation()
   const { ref, capture, isSharing } = useShareCard()
   const [error, setError] = useState(false)
@@ -51,19 +51,12 @@ export function SharePreviewSheet({
   }
 
   return (
-    <StitchSheet
+    <BottomSheet
       title={t('sharePreview.title')}
       onClose={close}
       busy={isSharing}
     >
-      <Text
-        style={{
-          fontFamily: c.body,
-          fontSize: 16,
-          lineHeight: 24,
-          color: c.secondary
-        }}
-      >
+      <Text className="font-body text-base text-t2">
         {t('sharePreview.description')}
       </Text>
       <ScrollView
@@ -75,21 +68,14 @@ export function SharePreviewSheet({
         </ViewShot>
       </ScrollView>
       {containsSpoilers && (
-        <Text
-          style={{
-            fontFamily: c.body,
-            fontSize: 16,
-            lineHeight: 24,
-            color: c.secondary
-          }}
-        >
+        <Text className="font-body text-base text-t2">
           {t('sharePreview.spoilerHint')}
         </Text>
       )}
       {error && (
         <Text
           accessibilityRole="alert"
-          style={{ fontFamily: c.body, fontSize: 16, color: c.error }}
+          className="font-body text-base text-error"
         >
           {t('sharePreview.error')}
         </Text>
@@ -97,26 +83,23 @@ export function SharePreviewSheet({
       {!ready && (
         <Text
           accessibilityLiveRegion="polite"
-          style={{ fontFamily: c.body, fontSize: 16, color: c.secondary }}
+          className="font-body text-base text-t2"
         >
           {t('sharePreview.loadingImage')}
         </Text>
       )}
       {imageFailed && (
-        <Text
-          accessibilityRole="alert"
-          style={{ fontFamily: c.body, fontSize: 16, color: c.secondary }}
-        >
+        <Text accessibilityRole="alert" className="font-body text-base text-t2">
           {t('sharePreview.imageFallback')}
         </Text>
       )}
-      <StitchButton
+      <Button
         label={t(isSharing ? 'sharePreview.sharing' : 'common.share')}
         onPress={share}
         loading={isSharing}
         disabled={!ready}
-        icon={<Share2 size={20} color={c.onPrimary} />}
+        icon={<Share2 size={20} color={ready ? c.onAccent : c.t2} />}
       />
-    </StitchSheet>
+    </BottomSheet>
   )
 }

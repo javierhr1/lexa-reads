@@ -886,6 +886,7 @@
   },
   "stitch": {
     "shell": {
+      "theme": "Switch theme",
       "tabs": {
         "feed": "Home",
         "search": "Search",

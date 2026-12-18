@@ -34,83 +34,85 @@ export default function FeedScreen() {
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
       <AppHeader />
 
-      <QueryBoundary query={feedQuery} skeleton={<FeedSkeleton />}>
-        {(data) => {
-          const items = data.pages.flatMap((p) => p.items)
+      <View className="w-full max-w-[680px] flex-1 self-center">
+        <QueryBoundary query={feedQuery} skeleton={<FeedSkeleton />}>
+          {(data) => {
+            const items = data.pages.flatMap((p) => p.items)
 
-          if (items.length === 0) {
-            return (
-              <View className="flex-1 justify-center gap-4 px-8 py-6">
-                <View
-                  className="w-16 h-16 rounded-full items-center justify-center"
-                  style={{ backgroundColor: c.sr }}
-                >
-                  <Users size={28} color={c.accent} strokeWidth={1.6} />
-                </View>
-                <Text className="font-display-sb text-lg text-text text-center tracking-tight">
-                  {t('feed.emptyTitle')}
-                </Text>
-                <Text className="font-body text-sm text-t3 text-center leading-[20px]">
-                  {t('feed.emptySubtitle')}
-                </Text>
-                <Pressable
-                  onPress={() => router.push('/(tabs)/search' as any)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('feed.findPeople')}
-                  className="mt-2 min-h-12 items-center justify-center px-6 py-3 rounded-full bg-accent"
-                >
-                  <Text className="font-body-sb text-sm text-on-accent">
-                    {t('feed.findPeople')}
+            if (items.length === 0) {
+              return (
+                <View className="flex-1 justify-center gap-4 px-8 py-6">
+                  <View
+                    className="w-16 h-16 rounded-full items-center justify-center"
+                    style={{ backgroundColor: c.sr }}
+                  >
+                    <Users size={28} color={c.accent} strokeWidth={1.6} />
+                  </View>
+                  <Text className="font-display-sb text-lg text-text text-center tracking-tight">
+                    {t('feed.emptyTitle')}
                   </Text>
-                </Pressable>
-                {suggestions.data?.length ? (
-                  <View className="mt-2 gap-1 rounded-card border border-border bg-surface p-4">
-                    <Text className="font-body-sb text-xs text-text">
-                      {t('feed.suggestedReaders')}
+                  <Text className="font-body text-sm text-t3 text-center leading-[20px]">
+                    {t('feed.emptySubtitle')}
+                  </Text>
+                  <Pressable
+                    onPress={() => router.push('/(tabs)/search' as any)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('feed.findPeople')}
+                    className="mt-2 min-h-12 items-center justify-center px-6 py-3 rounded-full bg-accent"
+                  >
+                    <Text className="font-body-sb text-sm text-on-accent">
+                      {t('feed.findPeople')}
                     </Text>
-                    <View className="mt-2">
-                      {suggestions.data.slice(0, 3).map((user) => (
-                        <UserCard key={user.id} user={user} />
-                      ))}
+                  </Pressable>
+                  {suggestions.data?.length ? (
+                    <View className="mt-2 gap-1 rounded-card border border-border bg-surface p-4">
+                      <Text className="font-body-sb text-xs text-text">
+                        {t('feed.suggestedReaders')}
+                      </Text>
+                      <View className="mt-2">
+                        {suggestions.data.slice(0, 3).map((user) => (
+                          <UserCard key={user.id} user={user} />
+                        ))}
+                      </View>
                     </View>
-                  </View>
-                ) : null}
-              </View>
-            )
-          }
-
-          return (
-            <FlashList
-              data={items}
-              renderItem={({ item }) => <FeedCard item={item} />}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={{ paddingBottom: 72 }}
-              showsVerticalScrollIndicator={false}
-              onEndReached={() => {
-                if (hasNextPage && !isFetchingNextPage) fetchNextPage()
-              }}
-              onEndReachedThreshold={0.4}
-              ListHeaderComponent={
-                <View className="px-4 pt-6 pb-5 gap-2">
-                  <Text className="font-display text-2xl text-text">
-                    {t('stitch.social.feedTitle')}
-                  </Text>
-                  <Text className="font-body-sb text-sm text-t2">
-                    {t('stitch.social.following')}
-                  </Text>
+                  ) : null}
                 </View>
-              }
-              ListFooterComponent={
-                isFetchingNextPage ? (
-                  <View className="py-4 items-center">
-                    <ActivityIndicator color={c.accent} size="small" />
+              )
+            }
+
+            return (
+              <FlashList
+                data={items}
+                renderItem={({ item }) => <FeedCard item={item} />}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{ paddingBottom: 72 }}
+                showsVerticalScrollIndicator={false}
+                onEndReached={() => {
+                  if (hasNextPage && !isFetchingNextPage) fetchNextPage()
+                }}
+                onEndReachedThreshold={0.4}
+                ListHeaderComponent={
+                  <View className="px-4 pt-6 pb-5 gap-2">
+                    <Text className="font-display text-2xl text-text">
+                      {t('stitch.social.feedTitle')}
+                    </Text>
+                    <Text className="font-body-sb text-sm text-t2">
+                      {t('stitch.social.following')}
+                    </Text>
                   </View>
-                ) : null
-              }
-            />
-          )
-        }}
-      </QueryBoundary>
+                }
+                ListFooterComponent={
+                  isFetchingNextPage ? (
+                    <View className="py-4 items-center">
+                      <ActivityIndicator color={c.accent} size="small" />
+                    </View>
+                  ) : null
+                }
+              />
+            )
+          }}
+        </QueryBoundary>
+      </View>
     </View>
   )
 }

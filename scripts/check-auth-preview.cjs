@@ -1,12 +1,14 @@
 const assert = require('node:assert/strict')
 const { Buffer } = require('node:buffer')
 const { mkdirSync } = require('node:fs')
+const { join } = require('node:path')
 const { chromium } = require(
   require.resolve('playwright', {
     paths: [process.env.LEXA_BROWSER_MODULES || process.cwd()]
   })
 )
 const base = process.env.LEXA_AUTH_PREVIEW_URL || 'http://localhost:8082'
+const output = process.env.LEXA_AUTH_SCREENSHOTS || '.expo/auth-preview'
 const storageKey = 'sb-nvgygpsuqltjfexsjwoq-auth-token'
 const recoveryKey = 'lexa.auth.recovery-user'
 const errors = []
@@ -57,10 +59,6 @@ async function fixture(browser, options = {}) {
     expired: !!options.expired,
     failLogout: false,
     passwordUpdates: 0,
-    completionAttempts: 0,
-    availabilityError: false,
-    conflict: false,
-    reserved: new Set(['ocupado']),
     refreshes: 0,
     logoutScope: null,
     signupRedirect: null,
@@ -137,27 +135,6 @@ async function fixture(browser, options = {}) {
       if (request.method() === 'PATCH')
         Object.assign(state.profile, request.postDataJSON())
       body = state.profile
-    } else if (path.endsWith('/is_username_available')) {
-      if (state.availabilityError) {
-        status = 400
-        body = { code: 'unavailable', message: 'Preview unavailable' }
-      } else body = !state.reserved.has(request.postDataJSON().p_username)
-    } else if (path.endsWith('/complete_onboarding')) {
-      state.completionAttempts++
-      const username = request.postDataJSON().p_username
-      if (state.conflict) {
-        state.conflict = false
-        state.reserved.add(username)
-        status = 409
-        body = { code: '23505', message: 'Preview conflict' }
-      } else {
-        Object.assign(state.profile, {
-          username,
-          onboarding_completed: true,
-          onboarding_step: 3
-        })
-        body = state.profile
-      }
     } else if (path.endsWith('/notification_preferences'))
       body = { consent_given_at: '2026-01-01' }
     if (status >= 400 && path.includes('/auth/v1/') && body?.code)
@@ -199,7 +176,7 @@ async function publicScreens(browser) {
           false
         )
         await page.screenshot({
-          path: '.expo/auth-preview/' + width + '-' + path.slice(1) + '.png',
+          path: join(output, width + '-' + path.slice(1) + '.png'),
           fullPage: true
         })
       }
@@ -207,7 +184,7 @@ async function publicScreens(browser) {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto(base + '/login')
     await page.getByText('Vuelve a tu biblioteca', { exact: true }).waitFor()
-    await page.screenshot({ path: '.expo/auth-preview/login-dark.png' })
+    await page.screenshot({ path: join(output, 'login-dark.png') })
   } finally {
     await context.close()
   }
@@ -222,12 +199,12 @@ async function register(page) {
     .fill(' lectura@example.test ')
   await page.getByLabel('Contraseña', { exact: true }).fill('Lectura2026')
   await page.getByRole('checkbox').click({ position: { x: 8, y: 8 } })
-  await page.screenshot({ path: '.expo/auth-preview/register-filled.png' })
+  await page.screenshot({ path: join(output, 'register-filled.png') })
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click()
 }
 
-// Diferencia confirmación de recuperación y valida errores y carreras de nombre antes de entrar.
-async function signupAndOnboarding(browser) {
+// Comprueba la confirmación por correo y la entrada directa al feed tras validar la cuenta.
+async function signupWithConfirmation(browser) {
   const { context, page, state, session } = await fixture(browser)
   try {
     await register(page)
@@ -235,7 +212,7 @@ async function signupAndOnboarding(browser) {
     assert.ok(state.signupRedirect.includes('auth-callback'))
     assert.ok(state.signupRedirect.includes('flow=signup'))
     await page
-      .getByRole('button', { name: 'Ya confirmé, iniciar sesión', exact: true })
+      .getByRole('link', { name: 'Ya confirmé, iniciar sesión', exact: true })
       .click()
     await page.waitForURL('**/login?*')
     await page.getByLabel('Contraseña', { exact: true }).fill('Lectura2026')
@@ -246,7 +223,7 @@ async function signupAndOnboarding(browser) {
       .getByText('Confirma tu correo antes de iniciar sesión', { exact: true })
       .waitFor({ timeout: 7000 })
       .catch(async (error) => {
-        await page.screenshot({ path: '.expo/auth-preview/login-error.png' })
+        await page.screenshot({ path: join(output, 'login-error.png') })
         console.log(
           'Estado del acceso simulado:',
           await page.locator('body').innerText()
@@ -261,81 +238,34 @@ async function signupAndOnboarding(browser) {
         session.access_token +
         '&refresh_token=preview-refresh&type=signup'
     )
-    await page.waitForURL('**/onboarding/genres')
-    await page
-      .getByRole('button', {
-        name: 'Dejar gustos y meta para después',
-        exact: true
-      })
-      .click()
-    await page.waitForURL('**/onboarding/username')
-    await page.reload()
-    await page.getByText('Tu firma de lector', { exact: true }).waitFor()
-    state.availabilityError = true
-    await page
-      .getByLabel('Nombre de usuario', { exact: true })
-      .fill('lectora_prueba')
-    await page
-      .getByRole('button', { name: 'Volver a comprobar', exact: true })
-      .waitFor({ timeout: 15000 })
-    state.availabilityError = false
-    await page
-      .getByRole('button', { name: 'Volver a comprobar', exact: true })
-      .click()
-    await page.getByText('Disponible:', { exact: false }).waitFor()
-    await page.getByLabel('Nombre de usuario', { exact: true }).fill('ocupado')
-    await page
-      .getByText('Este nombre ya está en uso.', { exact: true })
-      .waitFor()
-    await page
-      .getByLabel('Nombre de usuario', { exact: true })
-      .fill('lectora_libre')
-    await page.getByText('Disponible:', { exact: false }).waitFor()
-    await page.screenshot({ path: '.expo/auth-preview/username.png' })
-    state.conflict = true
-    await page
-      .getByRole('button', { name: 'Entrar a Lexa', exact: true })
-      .click()
-    await page
-      .getByText('Este nombre acaba de ser elegido. Prueba otro.', {
-        exact: true
-      })
-      .waitFor()
-    await page
-      .getByLabel('Nombre de usuario', { exact: true })
-      .fill('otra_lectora')
-    await page.getByText('Disponible:', { exact: false }).waitFor()
-    await page
-      .getByRole('button', { name: 'Entrar a Lexa', exact: true })
-      .click()
     await page.waitForURL('**/feed')
-    assert.equal(state.profile.onboarding_completed, true)
-    assert.equal(state.profile.favorite_genres.length, 0)
-    assert.equal(state.profile.reading_goal, 12)
+    assert.equal(state.profile.onboarding_completed, false)
+    assert.ok(
+      await page.evaluate((key) => localStorage.getItem(key), storageKey)
+    )
     assert.equal(
       await page.evaluate((key) => localStorage.getItem(key), recoveryKey),
       null
     )
-    console.log(
-      'Registro con confirmación, salto de preferencias, reanudación y conflicto de usuario: correctos'
-    )
+    console.log('Registro con confirmación y acceso directo al feed: correctos')
   } finally {
     await context.close()
   }
 }
 
-// Comprueba el otro ajuste de Supabase y el cierre local desde el onboarding.
+// Comprueba el registro sin confirmación y el cierre local desde Ajustes.
 async function immediateSignup(browser) {
   const { context, page, state } = await fixture(browser, {
     confirmRequired: false
   })
   try {
     await register(page)
-    await page.waitForURL('**/onboarding/genres')
+    await page.waitForURL('**/feed')
+    await page.goto(base + '/settings')
     await page
-      .getByRole('button', { name: 'Usar otra cuenta', exact: true })
+      .getByRole('button', { name: 'Cerrar sesión', exact: true })
       .click()
-    await page.waitForURL('**/login')
+    await page.waitForURL(/\/$/)
     assert.equal(state.logoutScope, 'local')
     assert.equal(
       await page.evaluate((key) => localStorage.getItem(key), storageKey),
@@ -379,7 +309,7 @@ async function recovery(browser) {
       .getByLabel('Nueva contraseña', { exact: true })
       .waitFor({ timeout: 7000 })
       .catch(async (error) => {
-        await page.screenshot({ path: '.expo/auth-preview/recovery-error.png' })
+        await page.screenshot({ path: join(output, 'recovery-error.png') })
         console.log(
           'Estado de la recuperación simulada:',
           await page.locator('body').innerText()
@@ -408,7 +338,7 @@ async function recovery(browser) {
     await page
       .getByText('Tu contraseña está actualizada', { exact: true })
       .waitFor()
-    await page.screenshot({ path: '.expo/auth-preview/recovery-resume.png' })
+    await page.screenshot({ path: join(output, 'recovery-resume.png') })
     state.failLogout = false
     await page
       .getByRole('button', { name: 'Finalizar recuperación', exact: true })
@@ -464,7 +394,7 @@ async function restoration(browser) {
       )
       .waitFor({ timeout: 20000 })
     await first.page.screenshot({
-      path: '.expo/auth-preview/session-retry.png'
+      path: join(output, 'session-retry.png')
     })
     first.state.rejectUser = false
     await first.page
@@ -520,7 +450,7 @@ async function restoration(browser) {
 
 // Ejecuta escenarios aislados y cierra el navegador también cuando una comprobación falla.
 async function main() {
-  mkdirSync('.expo/auth-preview', { recursive: true })
+  mkdirSync(output, { recursive: true })
   const browser = await chromium.launch({
     channel: process.env.LEXA_BROWSER_CHANNEL || 'msedge',
     headless: true
@@ -528,7 +458,7 @@ async function main() {
   try {
     const scenarios = {
       screens: publicScreens,
-      signup: signupAndOnboarding,
+      signup: signupWithConfirmation,
       immediate: immediateSignup,
       recovery,
       restoration

@@ -1,16 +1,22 @@
 import { Tabs } from 'expo-router'
+import { useWindowDimensions } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { AppTabBar } from '~/components/AppTabBar'
 
 // Configura las rutas de pestañas; la navegación visual compartida pertenece al shell.
 export default function TabsLayout() {
   const { t } = useTranslation()
+  const { width } = useWindowDimensions()
+  const isDesktop = width >= 1024
   return (
     <Tabs
       tabBar={({ state, navigation }) => (
         <AppTabBar state={state} navigation={navigation} />
       )}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        tabBarPosition: isDesktop ? 'left' : 'bottom'
+      }}
     >
       <Tabs.Screen
         name="feed"
