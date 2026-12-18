@@ -15,11 +15,13 @@ import {
   TextInput,
   View
 } from 'react-native'
+import { hapticSelection } from '~/features/auth/utils/haptics'
+import { Button } from '~/components/ui/Button'
 import { Skeleton } from '~/components/ui/Skeleton'
 import { STATUS_META, STATUS_ORDER, type BookStatus } from '~/lib/book-status'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth.store'
-import { alpha, useColors } from '~/theme/colors'
+import { useColors } from '~/theme/colors'
 import type { UpsertUserBookParams } from '~/types'
 import { useUpsertUserBook } from '../hooks/useUpsertUserBook'
 import { useUserBook } from '../hooks/useUserBook'
@@ -67,12 +69,14 @@ export function ReadingRecordControls({ bookId }: { bookId: string }) {
   // Cambiar el estado activo es una operación inocua; quitar un libro nunca se oculta en ese gesto.
   function changeStatus(next: BookStatus) {
     if (writing || status === next) return
+    void hapticSelection()
     commitChanges({ status: next })
   }
 
   // La segunda pulsación elige media estrella; retirar la nota tiene una acción propia.
   function changeRating(star: number) {
     if (writing) return
+    void hapticSelection()
     commitChanges({ rating: rating === star ? star - 0.5 : star })
   }
 
@@ -86,18 +90,17 @@ export function ReadingRecordControls({ bookId }: { bookId: string }) {
   if (query.isError)
     return (
       <View className="gap-2">
-        <Text accessibilityRole="alert" className="font-body text-xs text-text">
+        <Text
+          accessibilityRole="alert"
+          className="rounded-md bg-error-bg p-3 font-body text-[13.5px] text-error"
+        >
           {t('reading.loadError')}
         </Text>
-        <Pressable
+        <Button
+          label={t('common.retry')}
           onPress={() => void query.refetch()}
-          accessibilityRole="button"
-          className={cn('min-h-12 justify-center rounded-md bg-sr px-4', focus)}
-        >
-          <Text className="font-body-sb text-xs text-text">
-            {t('common.retry')}
-          </Text>
-        </Pressable>
+          variant="secondary"
+        />
       </View>
     )
 
@@ -122,28 +125,22 @@ export function ReadingRecordControls({ bookId }: { bookId: string }) {
                 accessibilityState={{ selected: active, disabled: writing }}
                 aria-selected={active}
                 aria-disabled={writing}
-                style={
-                  active
-                    ? {
-                        borderColor: c.status[STATUS_META[item].colorRole],
-                        backgroundColor: alpha(
-                          c.status[STATUS_META[item].colorRole],
-                          0.12
-                        )
-                      }
-                    : undefined
-                }
                 className={cn(
-                  'min-h-12 flex-row items-center gap-2 rounded-full border border-border bg-surface px-4 py-3 active:opacity-70',
+                  'min-h-11 flex-row items-center gap-2 rounded-full border px-4 py-2 active:opacity-70',
+                  active
+                    ? 'border-accent bg-sr'
+                    : 'border-control-border bg-surface hover:bg-sh',
                   focus,
                   writing && 'opacity-50'
                 )}
               >
-                {active && <Check size={18} color={c.text} />}
+                {active && <Check size={18} color={c.accentText} aria-hidden />}
                 <Text
                   className={cn(
-                    'text-xs text-text',
-                    active ? 'font-body-sb' : 'font-body'
+                    'text-[13.5px]',
+                    active
+                      ? 'font-body-sb text-accent-text'
+                      : 'font-body-md text-text'
                   )}
                 >
                   {t(STATUS_META[item].labelKey)}
@@ -180,7 +177,7 @@ export function ReadingRecordControls({ bookId }: { bookId: string }) {
                   }}
                   aria-disabled={writing}
                   className={cn(
-                    'h-12 w-12 items-center justify-center rounded-md active:bg-sr',
+                    'h-11 w-11 items-center justify-center rounded-md hover:bg-sr active:bg-sr',
                     focus
                   )}
                 >
@@ -191,16 +188,19 @@ export function ReadingRecordControls({ bookId }: { bookId: string }) {
                       rating != null && rating >= star - 0.5 ? c.star : 'none'
                     }
                     strokeWidth={1.5}
+                    aria-hidden
                   />
                 </Pressable>
               )
             })}
           </View>
           {rating != null && (
-            <Text className="font-body-sb text-xs text-text">{rating}/5</Text>
+            <Text className="font-body-sb text-[13.5px] tabular-nums text-text">
+              {rating}/5
+            </Text>
           )}
         </View>
-        <Text className="font-body text-xs text-t2">
+        <Text className="font-body text-[13px] text-t2">
           {t('reading.ratingHint')}
         </Text>
         {rating != null && (
@@ -214,14 +214,14 @@ export function ReadingRecordControls({ bookId }: { bookId: string }) {
               focus
             )}
           >
-            <Text className="font-body-sb text-xs text-text">
+            <Text className="font-body-sb text-[13.5px] text-text">
               {t('reading.removeRating')}
             </Text>
           </Pressable>
         )}
       </View>
       {record && status !== 'want_to_read' && (
-        <View className="gap-2 border-t border-border pt-3">
+        <View className="gap-2 border-t border-border-subtle pt-3">
           <Pressable
             onPress={() => setEditingDates(!editingDates)}
             disabled={writing}
@@ -236,10 +236,10 @@ export function ReadingRecordControls({ bookId }: { bookId: string }) {
           >
             <CalendarDays size={22} color={c.t2} />
             <View className="flex-1 gap-1">
-              <Text className="font-body-sb text-xs text-text">
+              <Text className="font-body-sb text-[13.5px] text-text">
                 {t('reading.dates')}
               </Text>
-              <Text className="font-body text-xs text-t2">
+              <Text className="font-body text-[13px] text-t2">
                 {status === 'read'
                   ? (record.finished_at ?? t('reading.dateUnknown'))
                   : (record.started_at ?? t('reading.dateUnknown'))}
@@ -254,7 +254,7 @@ export function ReadingRecordControls({ bookId }: { bookId: string }) {
             />
           </Pressable>
           {status === 'read' && (
-            <Text className="font-body text-xs text-t2">
+            <Text className="font-body text-[13px] text-t2">
               {record.finished_at
                 ? t('reading.goalYear', {
                     year: record.finished_at.slice(0, 4)
@@ -282,21 +282,21 @@ export function ReadingRecordControls({ bookId }: { bookId: string }) {
         {writing ? (
           <View className="flex-row items-center gap-2">
             <ActivityIndicator color={c.text} />
-            <Text className="font-body text-xs text-t2">
+            <Text className="font-body text-[13px] text-t2">
               {t('reading.saving')}
             </Text>
           </View>
         ) : save.isError ? (
           <Text
             accessibilityRole="alert"
-            className="font-body text-xs text-text"
+            className="rounded-md bg-error-bg p-3 font-body text-[13.5px] text-error"
           >
             {t('reading.saveError')}
           </Text>
         ) : save.isSuccess ? (
           <View className="flex-row items-center gap-2">
             <Check size={18} color={c.text} />
-            <Text className="font-body text-xs text-text">
+            <Text className="font-body text-[13px] text-text">
               {t('reading.saved')}
             </Text>
           </View>
@@ -332,7 +332,9 @@ function ReadingDateForm({
     dates.finished_at !== initial.finished_at
   return (
     <View className="gap-3 pt-2">
-      <Text className="font-body text-xs text-t2">{t('reading.dateHint')}</Text>
+      <Text className="font-body text-[13px] text-t2">
+        {t('reading.dateHint')}
+      </Text>
       {(
         ['started_at', ...(status === 'read' ? ['finished_at'] : [])] as const
       ).map((field) => {
@@ -342,7 +344,9 @@ function ReadingDateForm({
         const setValue = isStart ? setStarted : setFinished
         return (
           <View key={field} className="gap-2">
-            <Text className="font-body-sb text-xs text-text">{label}</Text>
+            <Text className="font-body-sb text-[13.5px] text-text">
+              {label}
+            </Text>
             <TextInput
               value={value}
               onChangeText={setValue}
@@ -355,7 +359,7 @@ function ReadingDateForm({
               autoCorrect={false}
               maxLength={10}
               keyboardType="numbers-and-punctuation"
-              className="min-h-12 rounded-md border border-border bg-bg px-3 py-3 font-body text-base text-text outline-none focus:border-accent"
+              className="min-h-12 rounded-[12px] border border-control-border bg-surface px-3 py-3 font-body text-base text-text focus:border-accent focus:outline focus:outline-2 focus:outline-accent"
             />
             <View className="flex-row gap-3">
               <Pressable
@@ -365,7 +369,7 @@ function ReadingDateForm({
                 accessibilityLabel={t('reading.todayFor', { field: label })}
                 className={cn('min-h-12 justify-center rounded-md px-2', focus)}
               >
-                <Text className="font-body-sb text-xs text-text">
+                <Text className="font-body-sb text-[13.5px] text-text">
                   {t('reading.today')}
                 </Text>
               </Pressable>
@@ -379,7 +383,7 @@ function ReadingDateForm({
                     focus
                   )}
                 >
-                  <Text className="font-body text-xs text-t2">
+                  <Text className="font-body text-[13px] text-t2">
                     {t('reading.removeStart')}
                   </Text>
                 </Pressable>
@@ -389,25 +393,18 @@ function ReadingDateForm({
         )
       })}
       {dirty && validation && (
-        <Text accessibilityRole="alert" className="font-body text-xs text-text">
+        <Text
+          accessibilityRole="alert"
+          className="rounded-md bg-error-bg p-3 font-body text-[13.5px] text-error"
+        >
           {t(`reading.errors.${validation}`)}
         </Text>
       )}
-      <Pressable
+      <Button
+        label={t('reading.saveDates')}
         onPress={() => onSave(dates)}
         disabled={disabled || !!validation || !dirty}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: disabled || !!validation || !dirty }}
-        className={cn(
-          'min-h-12 items-center justify-center rounded-md bg-sr px-4 py-3',
-          focus,
-          (disabled || !!validation || !dirty) && 'opacity-50'
-        )}
-      >
-        <Text className="font-body-sb text-xs text-text">
-          {t('reading.saveDates')}
-        </Text>
-      </Pressable>
+      />
     </View>
   )
 }

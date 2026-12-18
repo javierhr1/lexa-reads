@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { SegmentedTabs } from '~/features/library/components/SegmentedTabs'
 import { cn } from '~/lib/utils'
 
 export type SearchTab = 'books' | 'users'
@@ -9,6 +10,7 @@ interface ActionProps {
   onPress: () => void
   disabled?: boolean
   selected?: boolean
+  icon?: ReactNode
 }
 
 // Comparte tamaño táctil, foco y tipografía entre las acciones de búsqueda.
@@ -16,7 +18,8 @@ export function SearchAction({
   label,
   onPress,
   disabled,
-  selected
+  selected,
+  icon
 }: ActionProps) {
   return (
     <Pressable
@@ -27,11 +30,23 @@ export function SearchAction({
       aria-disabled={disabled}
       aria-selected={selected}
       className={cn(
-        'min-h-12 items-center justify-center rounded-md bg-sr px-4 py-3 hover:bg-sh active:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+        'min-h-11 flex-row items-center justify-center gap-1 rounded-[10px] border px-2 py-2 sm:gap-1.5 sm:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+        selected
+          ? 'border-accent bg-sr'
+          : 'border-control-border bg-surface hover:bg-sh active:bg-sr',
         disabled && 'opacity-50'
       )}
     >
-      <Text className="font-body-sb text-sm text-text">{label}</Text>
+      {icon}
+      <Text
+        numberOfLines={1}
+        className={cn(
+          'shrink text-center font-body-sb text-[13px] tabular-nums sm:text-[13.5px]',
+          selected ? 'text-accent-text' : 'text-text'
+        )}
+      >
+        {label}
+      </Text>
     </Pressable>
   )
 }
@@ -47,7 +62,7 @@ export function SearchIconButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="h-12 w-12 shrink-0 items-center justify-center rounded-full hover:bg-sr active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      className="h-11 w-11 shrink-0 items-center justify-center rounded-[10px] hover:bg-sr active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
     >
       {children}
     </Pressable>
@@ -67,30 +82,5 @@ export function SearchTabs({
     { id: 'books', label: t('search.tabBooks') },
     { id: 'users', label: t('search.tabUsers') }
   ] as const
-  return (
-    <View className="flex-row gap-1 rounded-full bg-surface p-1">
-      {tabs.map(({ id, label }) => (
-        <Pressable
-          key={id}
-          onPress={() => onChange(id)}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: active === id }}
-          aria-selected={active === id}
-          className={cn(
-            'min-h-12 flex-1 items-center justify-center rounded-full px-4 py-2 active:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
-            active === id ? 'bg-bg' : 'hover:bg-sr'
-          )}
-        >
-          <Text
-            className={cn(
-              'text-sm',
-              active === id ? 'font-body-sb text-text' : 'font-body text-t2'
-            )}
-          >
-            {label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  )
+  return <SegmentedTabs tabs={tabs} active={active} onChange={onChange} />
 }

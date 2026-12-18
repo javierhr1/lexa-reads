@@ -11,7 +11,7 @@ export function LibrarySkeleton({
   itemWidth,
   columns = 3
 }: LibrarySkeletonProps) {
-  const coverHeight = Math.round(itemWidth * 1.52)
+  const coverHeight = Math.round(itemWidth * 1.5)
   return (
     <View className="flex-row flex-wrap" style={{ paddingHorizontal: 18 }}>
       {Array.from({ length: columns * 3 }).map((_, i) => (

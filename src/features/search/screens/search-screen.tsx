@@ -2,17 +2,18 @@ import { AppHeader } from '~/components/AppHeader'
 import { useState } from 'react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { FlashList } from '@shopify/flash-list'
-import { ScanLine } from 'lucide-react-native'
+import { Plus, ScanLine, SlidersHorizontal } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { Keyboard, Pressable, Text, View } from 'react-native'
+import { Keyboard, Platform, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BookCard } from '~/features/book/components/BookCard'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
+import { SearchBookResult } from '~/features/search/components/SearchBookResult'
 import {
   emptyCatalogFilters,
   type CatalogFilters
 } from '~/features/book/catalog.queries'
 import { BookReadingSheet } from '~/features/book/components/BookReadingSheet'
-import { SearchBar } from '~/features/book/components/SearchBar'
+import { SearchBar } from '~/features/search/components/SearchBar'
 import { useCatalogBooks } from '~/features/book/hooks/useCatalogBooks'
 import { useTrendingBooks } from '~/features/book/hooks/useTrendingBooks'
 import {
@@ -20,10 +21,7 @@ import {
   SearchTabs,
   type SearchTab
 } from '~/features/search/components/SearchControls'
-import {
-  SearchFeedback,
-  SearchLoading
-} from '~/features/search/components/SearchFeedback'
+import { SearchFeedback } from '~/features/search/components/SearchFeedback'
 import { CatalogFilterSheet } from '~/features/search/components/CatalogFilterSheet'
 import { UserCard } from '~/features/user/components/UserCard'
 import { useSearchUsers } from '~/features/user/hooks/useSearchUsers'
@@ -61,6 +59,8 @@ export default function SearchScreen() {
     filters.tags.length +
     Number(!!filters.yearFrom || !!filters.yearTo)
   const discover = !trimmed && activeFilters === 0
+  const filteredBooks = tab === 'books' && activeFilters > 0
+  const missingIsbn = tab === 'books' && !!isbn13 && !filteredBooks
   const catalog = useCatalogBooks(
     {
       search: debounced,
@@ -103,13 +103,24 @@ export default function SearchScreen() {
     router.push('/book/scan-isbn')
   }
 
-  // Muestra una fila con acciones separadas para libro y lector.
+  // Abre los filtros sin mantener el teclado sobre la hoja.
+  function openFilters() {
+    Keyboard.dismiss()
+    setFilterOpen(true)
+  }
+
+  // Recupera la búsqueda de catálogo con la consulta actual.
+  function clearFilters() {
+    setFilters(emptyCatalogFilters)
+  }
+
+  // Muestra el resultado correspondiente al alcance de búsqueda.
   function renderItem({ item }: { item: Item }) {
     return item.kind === 'book' ? (
-      <BookCard
+      <SearchBookResult
         book={item.value}
-        onPress={() => openBook(item.value)}
-        onQuickPeek={() => setQuickPeekBook(item.value)}
+        onOpen={() => openBook(item.value)}
+        onSave={() => setQuickPeekBook(item.value)}
       />
     ) : (
       <UserCard user={item.value} />
@@ -120,141 +131,120 @@ export default function SearchScreen() {
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
       <AppHeader />
       <View className="w-full max-w-3xl flex-1 self-center">
-        <View className="gap-3 px-container pb-3 pt-4">
+        <View className="z-10 gap-2.5 px-container pb-3 pt-3">
           <Text
             accessibilityRole="header"
-            className="font-display-sb text-xl text-text"
+            className="font-display-sb text-[30px] leading-[36px] tracking-[-0.02em] text-text"
           >
             {t('search.title')}
           </Text>
-          <SearchBar
-            value={query}
-            onChangeText={setQuery}
-            onFocusChange={setSearchFocused}
-            placeholder={t(
-              tab === 'books'
-                ? 'book.searchPlaceholder'
-                : 'search.readersPlaceholder'
-            )}
-          />
-          {tab === 'books' &&
-            searchFocused &&
-            trimmed &&
-            !waiting &&
-            books.length > 0 && (
-              <View className="rounded-md border border-border bg-surface p-2">
-                <Text className="px-2 py-1 font-body-sb text-sm text-t2">
-                  {t('search.quickMatches')}
-                </Text>
-                {books.slice(0, 4).map((book) => (
-                  <Pressable
-                    key={book.id}
-                    onPress={() => openBook(book)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('search.openBook', {
-                      title: book.title
-                    })}
-                    className="min-h-12 justify-center rounded-md px-2 active:bg-sr"
+          <View className="group relative z-10">
+            <SearchBar
+              value={query}
+              onChangeText={setQuery}
+              onFocusChange={setSearchFocused}
+              clearLabel={t('search.clear')}
+              placeholder={t(
+                tab === 'books'
+                  ? 'book.searchPlaceholder'
+                  : 'search.readersPlaceholder'
+              )}
+            />
+            {tab === 'books' &&
+              (Platform.OS === 'web' || searchFocused) &&
+              trimmed &&
+              !waiting &&
+              books.length > 0 && (
+                <View
+                  className="absolute inset-x-0 top-full mt-2 rounded-[14px] border border-border-subtle bg-surface p-2 web:hidden web:group-focus-within:flex"
+                  style={{ boxShadow: '0 5px 18px rgba(0, 0, 0, 0.14)' }}
+                >
+                  <Text
+                    accessibilityRole="header"
+                    className="px-2 py-1 font-body-sb text-sm text-t2"
                   >
-                    <Text
-                      numberOfLines={1}
-                      className="font-body-sb text-sm text-text"
+                    {t('search.quickMatches')}
+                  </Text>
+                  {books.slice(0, 4).map((book) => (
+                    <Pressable
+                      key={book.id}
+                      onPress={() => openBook(book)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('search.openBook', {
+                        title: book.title
+                      })}
+                      className="min-h-12 justify-center rounded-md px-2 py-1 hover:bg-sr active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     >
-                      {book.title}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      className="font-body text-sm text-t2"
-                    >
-                      {book.authors?.join(', ')}
-                    </Text>
-                  </Pressable>
-                ))}
+                      <Text
+                        numberOfLines={1}
+                        className="font-body-sb text-sm text-text"
+                      >
+                        {book.title}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        className="font-body text-[13.5px] text-t2"
+                      >
+                        {book.authors?.join(', ')}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+          </View>
+          <View className="gap-2 lg:flex-row lg:items-center lg:justify-between">
+            <View className="lg:min-w-[210px]">
+              <SearchTabs active={tab} onChange={setTab} />
+            </View>
+            {tab === 'books' && (
+              <View className="flex-row flex-wrap items-center gap-1.5 sm:gap-2">
+                <SearchAction
+                  label={
+                    activeFilters
+                      ? `${t('search.filters')} · ${activeFilters}`
+                      : t('search.filters')
+                  }
+                  onPress={openFilters}
+                  selected={filteredBooks}
+                  icon={
+                    <SlidersHorizontal
+                      size={15}
+                      color={filteredBooks ? c.accentText : c.t2}
+                      aria-hidden
+                    />
+                  }
+                />
+                <SearchAction
+                  label={t('search.scanIsbn')}
+                  onPress={openIsbnScanner}
+                  icon={<ScanLine size={15} color={c.t2} aria-hidden />}
+                />
+                <SearchAction
+                  label={t('search.addBook')}
+                  onPress={openBookCreation}
+                  icon={<Plus size={15} color={c.t2} aria-hidden />}
+                />
               </View>
             )}
-          <SearchTabs active={tab} onChange={setTab} />
-          {tab === 'books' && (
-            <View className="flex-row items-center gap-3">
-              <Pressable
-                onPress={openIsbnScanner}
-                accessibilityRole="button"
-                accessibilityLabel={t('search.scanIsbn')}
-                className="size-12 items-center justify-center rounded-md bg-surface active:bg-sr"
-              >
-                <ScanLine size={20} color={c.accent} />
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  Keyboard.dismiss()
-                  setFilterOpen(true)
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  activeFilters
-                    ? `${t('search.filters')}: ${activeFilters}`
-                    : t('search.filters')
-                }
-                className={
-                  activeFilters
-                    ? 'min-h-12 justify-center rounded-md bg-sr px-4'
-                    : 'min-h-12 justify-center rounded-md bg-surface px-4'
-                }
-              >
-                <Text
-                  className={
-                    activeFilters
-                      ? 'font-body-sb text-sm text-accent'
-                      : 'font-body-sb text-sm text-text'
-                  }
-                >
-                  {t('search.filters')}
-                  {activeFilters ? ` · ${activeFilters}` : ''}
-                </Text>
-              </Pressable>
-              {activeFilters > 0 && (
-                <Pressable
-                  onPress={() => setFilters(emptyCatalogFilters)}
-                  accessibilityRole="button"
-                  className="min-h-12 justify-center px-2"
-                >
-                  <Text className="font-body-sb text-sm text-accent">
-                    {t('search.clearFilters')}
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          )}
-          {tab === 'books' && (
-            <SearchAction
-              label={t('search.addBook')}
-              onPress={openBookCreation}
-            />
-          )}
+          </View>
         </View>
-        {tab === 'books' && discover && (
-          <Pressable
-            onPress={openIsbnScanner}
-            accessibilityRole="button"
-            className="mx-container mb-4 flex-row items-center gap-3 rounded-card bg-sr p-4"
-          >
-            <ScanLine size={24} color={c.text} accessible={false} />
-            <Text className="flex-1 font-body text-sm leading-5 text-t2">
-              {t('stitch.catalog.scanHint')}
-            </Text>
-          </Pressable>
-        )}
         <FlashList<Item>
           data={items}
           renderItem={renderItem}
           keyExtractor={(item) => item.kind + item.value.id}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
           ListHeaderComponent={
             items.length > 0 ? (
               <Text
+                accessibilityRole="header"
                 accessibilityLiveRegion="polite"
-                className="mb-4 font-body text-sm text-t2"
+                className={
+                  discover && tab === 'books'
+                    ? 'mb-2 font-display-sb text-[21px] text-text'
+                    : 'mb-2 font-body text-sm tabular-nums text-t2'
+                }
               >
                 {tab === 'books'
                   ? t(discover ? 'search.inLexaNow' : 'search.booksLoaded', {
@@ -266,9 +256,10 @@ export default function SearchScreen() {
           }
           ListEmptyComponent={
             waiting || source.isLoading ? (
-              <SearchLoading readers={tab === 'users'} />
+              <ListSkeleton />
             ) : source.isError ? (
               <SearchFeedback
+                kind="error"
                 title={t('search.loadError')}
                 message={t('search.loadErrorHint')}
                 action={t('common.retry')}
@@ -276,28 +267,42 @@ export default function SearchScreen() {
                   void source.refetch()
                 }}
               />
+            ) : filteredBooks ? (
+              <SearchFeedback
+                title={t('library.noMatches')}
+                message={t('library.noMatchesHint')}
+                action={t('search.clearFilters')}
+                onAction={clearFilters}
+              />
             ) : (
               <SearchFeedback
                 title={t(
-                  isbn13
+                  missingIsbn
                     ? 'search.isbnNotFound'
                     : tab === 'books'
                       ? 'search.discoveryEmpty'
                       : 'search.noReaders'
                 )}
                 message={t(
-                  isbn13
+                  missingIsbn
                     ? 'search.isbnNotFoundHint'
-                    : tab === 'books'
-                      ? 'search.addBookHint'
-                      : 'search.noReadersHint'
+                    : tab === 'users'
+                      ? 'search.noReadersHint'
+                      : discover
+                        ? 'search.addBookHint'
+                        : 'search.noBooksHint'
                 )}
                 action={
                   tab === 'books'
-                    ? t(isbn13 ? 'search.addBookWithIsbn' : 'search.addBook')
+                    ? t(
+                        missingIsbn
+                          ? 'search.addBookWithIsbn'
+                          : 'search.addBook'
+                      )
                     : undefined
                 }
                 onAction={tab === 'books' ? openBookCreation : undefined}
+                primary={missingIsbn}
               />
             )
           }

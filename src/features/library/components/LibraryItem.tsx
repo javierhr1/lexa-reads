@@ -1,6 +1,9 @@
+import { Star } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
 import { Pressable, Text, View } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
 import { BookCover } from '~/components/ui/BookCover'
-import { StarRating } from '~/components/ui/StarRating'
+import { useColors } from '~/theme/colors'
 import type { LibraryRow } from '../library.queries'
 
 interface Props {
@@ -11,41 +14,75 @@ interface Props {
 
 // Presenta una lectura con ancho adaptable y una sola acción accesible para abrir su registro.
 export function LibraryItem({ item, itemWidth, onPress }: Props) {
+  const { i18n, t } = useTranslation()
+  const c = useColors()
+  const reducedMotion = useReducedMotion()
   const book = item.books
 
-  // Si el JOIN no devolvió el libro (no debería pasar, pero lo manejamos)
   if (!book) return null
+
+  const progress =
+    item.status === 'reading' && item.current_page != null && book.page_count
+      ? Math.max(0, Math.min(1, item.current_page / book.page_count))
+      : null
+  const badge =
+    progress !== null
+      ? new Intl.NumberFormat(i18n.language, {
+          style: 'percent'
+        }).format(progress)
+      : item.rating?.toLocaleString(i18n.language)
+  const badgeLabel =
+    progress !== null
+      ? t('book.pagesShort', { count: item.current_page })
+      : item.rating != null
+        ? t('reading.rateValue', { value: item.rating })
+        : undefined
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[book.title, book.authors?.join(', ')]
+      accessibilityLabel={[book.title, book.authors?.join(', '), badgeLabel]
         .filter(Boolean)
         .join(', ')}
-      className="mb-5 min-h-12 rounded-md px-2 hover:bg-surface active:opacity-70 focus-visible:outline focus-visible:outline-accent"
-      style={{ width: itemWidth + 16 }}
+      className="mb-6 min-h-12 self-center rounded-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      style={({ pressed }) => ({
+        width: itemWidth,
+        transform: pressed && !reducedMotion ? [{ scale: 0.98 }] : undefined
+      })}
     >
-      <BookCover
-        book={book}
-        width={itemWidth}
-        height={Math.round(itemWidth * 1.52)}
-      />
-      <View className="mt-2" style={{ width: itemWidth }}>
+      <View
+        className="rounded-[6px]"
+        style={{ boxShadow: '0 3px 8px rgba(0, 0, 0, 0.18)' }}
+      >
+        <View className="overflow-hidden rounded-[6px]">
+          <BookCover
+            book={book}
+            width={itemWidth}
+            height={Math.round(itemWidth * 1.5)}
+          />
+        </View>
+        {badge && (
+          <View className="absolute right-2 top-2 flex-row items-center gap-1 rounded-full border border-border-subtle bg-surface px-2 py-1">
+            {progress === null && (
+              <Star size={12} color={c.star} fill={c.star} aria-hidden />
+            )}
+            <Text className="font-body-sb text-[12px] tabular-nums text-text">
+              {badge}
+            </Text>
+          </View>
+        )}
+      </View>
+      <View className="mt-2 gap-0.5">
         <Text
-          className="font-display-sb text-base text-text leading-tight"
+          className="font-display-sb text-[15px] leading-[19px] text-text"
           numberOfLines={2}
         >
           {book.title}
         </Text>
-        <Text className="mt-1 font-body text-xs text-t2" numberOfLines={1}>
-          {book.authors?.join(', ')}
+        <Text className="font-body text-[13px] text-t2" numberOfLines={1}>
+          {book.authors?.join(', ') || t('book.unknownAuthor')}
         </Text>
-        {item.rating != null && (
-          <View className="mt-1">
-            <StarRating rating={item.rating} size={16} />
-          </View>
-        )}
       </View>
     </Pressable>
   )

@@ -3,6 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { BottomSheet } from '~/components/ui/BottomSheet'
+import { Button } from '~/components/ui/Button'
+import { hapticSelection } from '~/features/auth/utils/haptics'
+import { cn } from '~/lib/utils'
 import {
   catalogFacetsQueryOptions,
   emptyCatalogFilters,
@@ -51,6 +54,7 @@ export function CatalogFilterSheet({
 
   // Alterna una opción dentro de su grupo sin modificar los filtros ya aplicados.
   function toggle(key: 'genres' | 'tags', option: string) {
+    void hapticSelection()
     setDraft((current) => ({
       ...current,
       [key]: current[key].includes(option)
@@ -65,6 +69,15 @@ export function CatalogFilterSheet({
     const to = yearTo ? Number(yearTo) : null
     if (invalidYear) return
     onApply({ ...draft, yearFrom: from, yearTo: to })
+  }
+
+  // Restablece el borrador y las búsquedas internas de categorías y etiquetas.
+  function clearDraft() {
+    setDraft(emptyCatalogFilters)
+    setYearFrom('')
+    setYearTo('')
+    setGenreSearch('')
+    setTagSearch('')
   }
 
   const invalidYear = Boolean(
@@ -104,7 +117,7 @@ export function CatalogFilterSheet({
         ] as const
       ).map(([key, title, search, setSearch, options, selected, field]) => (
         <View key={key} className="gap-3">
-          <Text className="font-display-sb text-sm text-text">{title}</Text>
+          <Text className="font-body-sb text-sm text-text">{title}</Text>
           <TextInput
             value={search}
             onChangeText={setSearch}
@@ -115,7 +128,7 @@ export function CatalogFilterSheet({
               key === 'genre' ? 'search.findCategory' : 'search.findTag'
             )}
             placeholderTextColor={c.t2}
-            className="min-h-12 rounded-md border border-border bg-bg px-4 font-body text-base text-text"
+            className="min-h-12 min-w-0 rounded-[12px] border border-control-border bg-surface px-3 font-body text-base text-text focus:border-accent focus:outline focus:outline-2 focus:outline-accent"
           />
           {facets.isLoading ? (
             <Text className="font-body text-xs text-t2">
@@ -124,9 +137,10 @@ export function CatalogFilterSheet({
           ) : facets.isError ? (
             <Pressable
               onPress={() => void facets.refetch()}
-              className="min-h-12 justify-center"
+              accessibilityRole="button"
+              className="min-h-11 self-start justify-center rounded-md px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <Text className="font-body-sb text-xs text-accent">
+              <Text className="font-body-sb text-[13.5px] text-accent-text">
                 {t('common.retry')}
               </Text>
             </Pressable>
@@ -149,17 +163,19 @@ export function CatalogFilterSheet({
                     accessibilityState={{
                       checked: selected.includes(facet.value)
                     }}
-                    className={
+                    aria-checked={selected.includes(facet.value)}
+                    className={cn(
+                      'min-h-11 justify-center rounded-full border px-3.5 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
                       selected.includes(facet.value)
-                        ? 'min-h-12 justify-center rounded-full bg-sr px-4'
-                        : 'min-h-12 justify-center rounded-full bg-bg px-4'
-                    }
+                        ? 'border-accent bg-sr'
+                        : 'border-control-border bg-surface hover:bg-sh'
+                    )}
                   >
                     <Text
                       className={
                         selected.includes(facet.value)
-                          ? 'font-body-sb text-xs text-accent'
-                          : 'font-body text-xs text-text'
+                          ? 'font-body-sb text-[13.5px] text-accent-text'
+                          : 'font-body-md text-[13.5px] text-text'
                       }
                     >
                       {(i18n.language.startsWith('en')
@@ -179,7 +195,7 @@ export function CatalogFilterSheet({
         </View>
       ))}
       <View className="gap-3">
-        <Text className="font-display-sb text-sm text-text">
+        <Text className="font-body-sb text-sm text-text">
           {t('search.publicationYear')}
         </Text>
         <View className="flex-row gap-2">
@@ -198,43 +214,34 @@ export function CatalogFilterSheet({
               placeholder={label}
               accessibilityLabel={label}
               placeholderTextColor={c.t2}
-              className="min-h-12 flex-1 rounded-md border border-border bg-bg px-4 font-body text-base text-text"
+              className="min-h-12 flex-1 min-w-0 rounded-[12px] border border-control-border bg-surface px-3 font-body text-base text-text focus:border-accent focus:outline focus:outline-2 focus:outline-accent"
             />
           ))}
         </View>
         {invalidYear && (
-          <Text className="font-body text-xs text-error">
+          <Text
+            accessibilityRole="alert"
+            className="rounded-md bg-error-bg p-3 font-body text-[13.5px] text-error"
+          >
             {t('search.invalidYear')}
           </Text>
         )}
       </View>
       <View className="flex-row gap-2">
-        <Pressable
-          onPress={() => {
-            setDraft(emptyCatalogFilters)
-            setYearFrom('')
-            setYearTo('')
-            setGenreSearch('')
-            setTagSearch('')
-          }}
-          accessibilityRole="button"
-          className="min-h-12 flex-1 items-center justify-center rounded-md bg-bg px-4"
-        >
-          <Text className="font-body-sb text-xs text-text">
-            {t('search.clearFilters')}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={apply}
-          disabled={invalidYear}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: invalidYear }}
-          className="min-h-12 flex-1 items-center justify-center rounded-md bg-accent px-4 disabled:opacity-50"
-        >
-          <Text className="font-body-sb text-xs text-on-accent">
-            {t('search.applyFilters')}
-          </Text>
-        </Pressable>
+        <View className="flex-1">
+          <Button
+            label={t('search.clearFilters')}
+            onPress={clearDraft}
+            variant="ghost"
+          />
+        </View>
+        <View className="flex-1">
+          <Button
+            label={t('search.applyFilters')}
+            onPress={apply}
+            disabled={invalidYear}
+          />
+        </View>
       </View>
     </BottomSheet>
   )

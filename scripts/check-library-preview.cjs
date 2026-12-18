@@ -1,19 +1,60 @@
 const assert = require('node:assert/strict')
 const { mkdirSync } = require('node:fs')
+const { tmpdir } = require('node:os')
+const { join } = require('node:path')
 const { chromium } = require(
   require.resolve('playwright', {
     paths: [process.env.LEXA_BROWSER_MODULES || process.cwd()]
   })
 )
-const {
-  themes: { dark }
-} = require('../src/theme/tokens.json')
 const { fixture } = require('./check-auth-preview.cjs')
-const base = process.env.LEXA_LIBRARY_PREVIEW_URL || 'http://localhost:8082'
+const base = process.env.LEXA_LIBRARY_PREVIEW_URL || 'http://localhost:8193'
+const output =
+  process.env.LEXA_WAVE2_SCREENSHOTS || join(tmpdir(), 'lexa-wave2-library')
 const errors = []
 
+const previewBooks = [
+  ['La memoria del agua', 'Clara Vidal', 'Ficción literaria'],
+  ['El jardín de los mapas', 'Rafael Sanz', 'Realismo mágico'],
+  ['Cuadernos del norte', 'Lucía Ferrer', 'Ensayo'],
+  ['Atlas de la lluvia', 'Tomás del Río', 'Ficción literaria'],
+  ['La orilla de invierno', 'Inés Vega', 'Novela histórica'],
+  ['Donde crece el silencio', 'Elena Ríos', 'Poesía'],
+  ['Las horas pequeñas', 'Nora León', 'Ficción literaria'],
+  ['El último faro', 'Bruno Sáenz', 'Misterio']
+].map(([title, author, genre], index) => ({
+  id: '10000000-0000-4000-8000-' + String(index + 1).padStart(12, '0'),
+  title,
+  authors: [author],
+  genres: [genre],
+  cover_url: null,
+  page_count: 224 + index * 32
+}))
+
+// Comprueba el tema, la carga de fuentes y el ancho antes de guardar evidencia.
+async function capturePreview(page, width, theme, name) {
+  await page.waitForFunction(
+    (dark) => document.documentElement.classList.contains('dark') === dark,
+    theme === 'dark'
+  )
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  const sizes = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth
+  }))
+  assert.equal(sizes.innerWidth, width)
+  assert.ok(
+    sizes.scrollWidth <= sizes.innerWidth,
+    `${name} desborda horizontalmente`
+  )
+  mkdirSync(output, { recursive: true })
+  const path = join(output, name + '.png')
+  await page.screenshot({ path, animations: 'disabled' })
+  console.log(path)
+}
+
 // Alimenta el cliente real con páginas sintéticas; SQL comprueba filtros y permisos por separado.
-async function libraryFixture(browser, width = 390) {
+async function libraryFixture(browser, width = 390, editorial = false) {
   const f = await fixture(browser, { signedIn: true, completed: true })
   await f.page.setViewportSize({ width, height: 844 })
   f.page.setDefaultTimeout(20000)
@@ -32,12 +73,18 @@ async function libraryFixture(browser, width = 390) {
       cover_url: null
     }
   }))
+  if (editorial) {
+    previewBooks.forEach((book, index) => {
+      rows[index].books = book
+      rows[index].current_page = index % 2 ? null : 44 + index * 12
+    })
+  }
   const state = {
     calls: [],
     failMore: false,
     failInitial: false,
     failSummary: false,
-    rows
+    rows: editorial ? rows.slice(0, previewBooks.length) : rows
   }
   await f.context.route('**/rest/v1/**', async (route) => {
     const name = new URL(route.request().url()).pathname.split('/').pop()
@@ -51,10 +98,17 @@ async function libraryFixture(browser, width = 390) {
       body = [
         {
           status: 'reading',
-          total: state.rows.length,
+          total: editorial ? previewBooks.length : state.rows.length,
           tags: ['favoritos', 'reserva']
         }
       ]
+      if (editorial) {
+        body.push(
+          { status: 'read', total: 18, tags: [] },
+          { status: 'want_to_read', total: 12, tags: [] },
+          { status: 'abandoned', total: 2, tags: [] }
+        )
+      }
     } else if (name === 'search_library') {
       const p = route.request().postDataJSON()
       state.calls.push(p)
@@ -110,17 +164,15 @@ async function eventually(check) {
 
 // Comprueba páginas reales del cliente, búsqueda fuera de la primera página, errores y tamaños.
 async function main() {
-  mkdirSync('.expo/library-preview', { recursive: true })
   const browser = await chromium.launch({ channel: 'msedge', headless: true })
   try {
     const f = await libraryFixture(browser)
     const { page, library: s } = f
-    await page.goto(base + '/library', { timeout: 120000 })
+    await page.goto(base + '/library', { timeout: 180000 })
     await page
       .getByRole('button', { name: 'Lectura 01, Elena de prueba', exact: true })
       .waitFor({ timeout: 120000 })
     assert.equal(s.calls.length, 1)
-    await page.screenshot({ path: '.expo/library-preview/library-light.png' })
     await page
       .getByRole('textbox', { name: 'Buscar por título o autor' })
       .fill('Autora del final')
@@ -212,18 +264,7 @@ async function main() {
         ),
         false
       )
-      await page.screenshot({
-        path: `.expo/library-preview/library-${width}.png`
-      })
     }
-    await page.emulateMedia({ colorScheme: 'dark' })
-    await page.waitForFunction(
-      (stroke) =>
-        document.querySelector('[role="tab"] svg')?.getAttribute('stroke') ===
-        stroke,
-      dark.t2
-    )
-    await page.screenshot({ path: '.expo/library-preview/library-dark.png' })
     await f.context.close()
     const broken = await libraryFixture(browser)
     broken.library.failInitial = true
@@ -267,6 +308,24 @@ async function main() {
       })
       .waitFor({ state: 'detached' })
     await summaryError.context.close()
+    for (const [width, theme] of [
+      [375, 'light'],
+      [375, 'dark'],
+      [768, 'light'],
+      [1024, 'light'],
+      [1440, 'light'],
+      [1440, 'dark']
+    ]) {
+      const { context, page } = await libraryFixture(browser, width, true)
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 900 })
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+      await page.goto(base + '/library')
+      await page
+        .getByRole('button', { name: /^La memoria del agua, Clara Vidal/ })
+        .waitFor()
+      await capturePreview(page, width, theme, `library-${width}-${theme}`)
+      await context.close()
+    }
     assert.deepEqual(errors, [])
     console.log(
       'Biblioteca: filtros, cursor, vacíos, errores recuperables y diseño adaptable verificados.'
@@ -275,7 +334,10 @@ async function main() {
     await browser.close()
   }
 }
-main().catch((e) => {
-  console.error(e)
-  process.exitCode = 1
-})
+if (require.main === module)
+  main().catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+  })
+
+module.exports = { previewBooks, capturePreview }

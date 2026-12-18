@@ -7,13 +7,15 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
   useWindowDimensions
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FlashList } from '@shopify/flash-list'
-import { BookOpen, Search, X } from 'lucide-react-native'
+import { Button } from '~/components/ui/Button'
+import { StateView } from '~/components/ui/StateView'
+import { SearchBar } from '~/features/search/components/SearchBar'
+import { hapticSelection } from '~/features/auth/utils/haptics'
 import { BookReadingSheet } from '~/features/book/components/BookReadingSheet'
 import { LibraryItem } from '../components/LibraryItem'
 import { LibrarySkeleton } from '../components/LibrarySkeleton'
@@ -38,7 +40,7 @@ export default function LibraryScreen() {
   const effectiveWidth = width >= 1024 ? width - 244 : width
   const contentWidth = Math.min(effectiveWidth, 960)
   const columns = contentWidth < 600 ? 2 : contentWidth < 840 ? 3 : 4
-  const itemWidth = Math.floor((contentWidth - 36) / columns) - 16
+  const itemWidth = Math.floor((contentWidth - 24) / columns) - 16
   const [activeTab, setActiveTab] = useState<BookStatus>('reading')
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search.trim(), 350)
@@ -48,6 +50,7 @@ export default function LibraryScreen() {
   const summary = useLibrarySummary()
   const counts = { reading: 0, read: 0, want_to_read: 0, abandoned: 0 }
   for (const row of summary.data ?? []) counts[row.status] = row.total
+  const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
   const tags = summary.data?.find((row) => row.status === activeTab)?.tags ?? []
   const filters = {
     status: activeTab,
@@ -90,51 +93,39 @@ export default function LibraryScreen() {
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
       <AppHeader />
       <View className="w-full max-w-[960px] flex-1 self-center">
-        <View className="px-container pt-3">
-          <Text
-            accessibilityRole="header"
-            className="font-display-sb text-xl text-text mb-4"
-          >
-            {t('library.title')}
-          </Text>
-          <View className="mt-4 min-h-12 flex-row items-center rounded-md border border-border bg-surface pl-3">
-            <Search size={20} color={colors.t2} aria-hidden={true} />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              maxLength={120}
-              placeholder={t('library.searchPlaceholder')}
-              accessibilityLabel={t('library.searchPlaceholder')}
-              placeholderTextColor={colors.t2}
-              autoCorrect={false}
-              returnKeyType="search"
-              className="min-h-12 min-w-0 flex-1 rounded-md px-3 font-body text-base text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            />
-            {search.length > 0 && (
-              <Pressable
-                onPress={() => setSearch('')}
-                accessibilityRole="button"
-                accessibilityLabel={t('library.clearSearch')}
-                className="h-12 w-12 items-center justify-center rounded-md hover:bg-sr focus-visible:outline focus-visible:outline-accent"
-              >
-                <X size={20} color={colors.text} />
-              </Pressable>
+        <View className="gap-3 px-container pt-4">
+          <View>
+            <Text
+              accessibilityRole="header"
+              className="font-display-sb text-[30px] leading-[36px] tracking-[-0.02em] text-text"
+            >
+              {t('library.title')}
+            </Text>
+            {summary.data && (
+              <Text className="font-body text-[13.5px] tabular-nums text-t2">
+                {t('lists.booksCount', { count: total })}
+              </Text>
             )}
           </View>
-          <View className="mt-4">
-            <LibraryTabs
-              activeTab={activeTab}
-              countByStatus={summary.data ? counts : undefined}
-              onTabChange={changeTab}
-            />
-          </View>
+          <SearchBar
+            value={search}
+            onChangeText={setSearch}
+            maxLength={120}
+            placeholder={t('library.searchPlaceholder')}
+            clearLabel={t('library.clearSearch')}
+          />
+          <LibraryTabs
+            activeTab={activeTab}
+            countByStatus={summary.data ? counts : undefined}
+            onTabChange={changeTab}
+          />
         </View>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ flexGrow: 0, flexShrink: 0 }}
           contentContainerStyle={{
-            paddingHorizontal: 18,
+            paddingHorizontal: 16,
             paddingVertical: 12,
             gap: 8
           }}
@@ -142,18 +133,25 @@ export default function LibraryScreen() {
           {(['all', 'rated', 'unrated'] as const).map((value) => (
             <Pressable
               key={value}
-              onPress={() => setRating(value)}
+              onPress={() => {
+                if (rating !== value) void hapticSelection()
+                setRating(value)
+              }}
               accessibilityRole="button"
               accessibilityState={{ selected: rating === value }}
               className={cn(
-                'min-h-12 justify-center rounded-full border px-4 hover:bg-sh active:opacity-70 focus-visible:outline focus-visible:outline-accent',
-                rating === value ? 'border-text bg-sr' : 'border-border bg-bg'
+                'min-h-11 justify-center rounded-full border px-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                rating === value
+                  ? 'border-accent bg-sr'
+                  : 'border-control-border bg-surface hover:bg-sh'
               )}
             >
               <Text
                 className={cn(
-                  'text-xs text-text',
-                  rating === value ? 'font-body-sb' : 'font-body'
+                  'text-[13.5px]',
+                  rating === value
+                    ? 'font-body-sb text-accent-text'
+                    : 'font-body-md text-text'
                 )}
               >
                 {t(`library.rating.${value}`)}
@@ -163,35 +161,46 @@ export default function LibraryScreen() {
           {tags.map((tag) => (
             <Pressable
               key={tag}
-              onPress={() => setSelectedTag(selectedTag === tag ? null : tag)}
+              onPress={() => {
+                void hapticSelection()
+                setSelectedTag(selectedTag === tag ? null : tag)
+              }}
               accessibilityRole="button"
               accessibilityLabel={t('library.filterByTag', { tag })}
               accessibilityState={{ selected: selectedTag === tag }}
               className={cn(
-                'min-h-12 justify-center rounded-full border px-4 hover:bg-sh active:opacity-70 focus-visible:outline focus-visible:outline-accent',
+                'min-h-11 justify-center rounded-full border px-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
                 selectedTag === tag
-                  ? 'border-text bg-sr'
-                  : 'border-border bg-bg'
+                  ? 'border-accent bg-sr'
+                  : 'border-control-border bg-surface hover:bg-sh'
               )}
             >
-              <Text className="font-body text-xs text-text">{tag}</Text>
+              <Text
+                className={cn(
+                  'text-[13.5px]',
+                  selectedTag === tag
+                    ? 'font-body-sb text-accent-text'
+                    : 'font-body-md text-text'
+                )}
+              >
+                {tag}
+              </Text>
             </Pressable>
           ))}
         </ScrollView>
         {summary.isError && (
-          <View className="px-container pb-2">
-            <Text className="font-body text-xs text-t2">
+          <View className="mx-container mb-2 flex-row flex-wrap items-center gap-2 rounded-md bg-error-bg px-3">
+            <Text
+              accessibilityRole="alert"
+              className="min-w-0 flex-1 py-2 font-body text-[13.5px] text-error"
+            >
               {t('library.summaryError')}
             </Text>
-            <Pressable
+            <Button
+              label={t('common.retry')}
               onPress={() => void summary.refetch()}
-              accessibilityRole="button"
-              className="min-h-12 justify-center"
-            >
-              <Text className="font-body-sb text-xs text-text">
-                {t('common.retry')}
-              </Text>
-            </Pressable>
+              variant="destructive"
+            />
           </View>
         )}
         <View className="px-container pb-3 flex-row items-center justify-between gap-2">
@@ -202,9 +211,9 @@ export default function LibraryScreen() {
             <Pressable
               onPress={clearFilters}
               accessibilityRole="button"
-              className="min-h-12 justify-center rounded-md px-2 hover:bg-surface focus-visible:outline focus-visible:outline-accent"
+              className="min-h-12 justify-center rounded-md px-2 hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <Text className="font-body-sb text-xs text-text">
+              <Text className="font-body-sb text-[13.5px] text-accent-text">
                 {t('library.clearFilters')}
               </Text>
             </Pressable>
@@ -214,11 +223,11 @@ export default function LibraryScreen() {
           <Pressable
             onPress={() => void query.refetch()}
             accessibilityRole="button"
-            className="mx-container mb-2 min-h-12 justify-center rounded-md bg-sr px-3 focus-visible:outline focus-visible:outline-accent"
+            className="mx-container mb-2 min-h-12 justify-center rounded-md bg-error-bg px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Text
               accessibilityRole="alert"
-              className="font-body text-xs text-text"
+              className="font-body text-[13.5px] text-error"
             >
               {t('library.refreshError')}
             </Text>
@@ -234,7 +243,7 @@ export default function LibraryScreen() {
             data={items}
             numColumns={columns}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 96 }}
+            contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 96 }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             onEndReached={loadMore}
@@ -249,38 +258,26 @@ export default function LibraryScreen() {
               />
             )}
             ListEmptyComponent={
-              <View className="items-center px-6 py-10 gap-3">
-                <BookOpen size={32} color={colors.t2} aria-hidden={true} />
-                <Text className="font-display-sb text-lg text-text text-center">
-                  {t(
-                    filtered
-                      ? 'library.noMatches'
-                      : `library.emptyTitle.${activeTab}`
-                  )}
-                </Text>
-                <Text className="font-body text-sm text-t2 text-center max-w-sm">
-                  {t(
-                    filtered
-                      ? 'library.noMatchesHint'
-                      : `library.emptyHint.${activeTab}`
-                  )}
-                </Text>
-                <Pressable
-                  onPress={
-                    filtered
-                      ? clearFilters
-                      : () => router.navigate('/(tabs)/search')
-                  }
-                  accessibilityRole="button"
-                  className="mt-2 min-h-12 justify-center rounded-md bg-sr px-5 py-3 hover:bg-sh focus-visible:outline focus-visible:outline-accent"
-                >
-                  <Text className="font-body-sb text-xs text-text">
-                    {t(
-                      filtered ? 'library.clearFilters' : 'library.searchBooks'
-                    )}
-                  </Text>
-                </Pressable>
-              </View>
+              <StateView
+                title={t(
+                  filtered
+                    ? 'library.noMatches'
+                    : `library.emptyTitle.${activeTab}`
+                )}
+                message={t(
+                  filtered
+                    ? 'library.noMatchesHint'
+                    : `library.emptyHint.${activeTab}`
+                )}
+                action={{
+                  label: t(
+                    filtered ? 'library.clearFilters' : 'library.searchBooks'
+                  ),
+                  onPress: filtered
+                    ? clearFilters
+                    : () => router.navigate('/(tabs)/search')
+                }}
+              />
             }
             ListFooterComponent={
               items.length > 0 ? (
@@ -296,33 +293,25 @@ export default function LibraryScreen() {
                       </Text>
                     </>
                   ) : query.isFetchNextPageError ? (
-                    <>
+                    <View className="gap-2 rounded-md bg-error-bg p-3">
                       <Text
                         accessibilityRole="alert"
-                        className="font-body text-xs text-t2 text-center"
+                        className="font-body text-[13.5px] text-error"
                       >
                         {t('library.moreError')}
                       </Text>
-                      <Pressable
+                      <Button
+                        label={t('common.retry')}
                         onPress={() => void query.fetchNextPage()}
-                        accessibilityRole="button"
-                        className="min-h-12 rounded-md bg-sr justify-center px-5"
-                      >
-                        <Text className="font-body-sb text-xs text-text">
-                          {t('common.retry')}
-                        </Text>
-                      </Pressable>
-                    </>
+                        variant="destructive"
+                      />
+                    </View>
                   ) : query.hasNextPage ? (
-                    <Pressable
+                    <Button
+                      label={t('library.loadMore')}
                       onPress={loadMore}
-                      accessibilityRole="button"
-                      className="min-h-12 rounded-md bg-sr justify-center px-5"
-                    >
-                      <Text className="font-body-sb text-xs text-text">
-                        {t('library.loadMore')}
-                      </Text>
-                    </Pressable>
+                      variant="secondary"
+                    />
                   ) : (
                     <Text className="font-body text-xs text-t2">
                       {t('library.endOfShelf', { count: items.length })}
