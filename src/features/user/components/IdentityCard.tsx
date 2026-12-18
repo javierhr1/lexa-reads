@@ -2,6 +2,8 @@ import { Lock, Pencil } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { Pressable, Text, View } from 'react-native'
 import { Avatar } from '~/components/ui/Avatar'
+import { hapticTap } from '~/features/auth/utils/haptics'
+import { cn } from '~/lib/utils'
 import { useColors } from '~/theme/colors'
 import type { UserProfile } from '~/types/user'
 import { normalizeProfileGenres } from '../profile-genres'
@@ -11,76 +13,121 @@ interface Props {
   onEditPress?: () => void
 }
 
-// Comparte la identidad editorial del lector en su perfil propio y en la visita a otros perfiles.
+// Presenta la ficha editorial del lector (Ex-Libris) sin cajas pesadas, en perfil propio y público.
 export function IdentityCard({ user, onEditPress }: Props) {
   const { t } = useTranslation()
   const c = useColors()
   const centered = !onEditPress
+  const genres = normalizeProfileGenres(user.favorite_genres)
+
+  // Acompaña la apertura del editor con respuesta háptica sutil.
+  function handleEditPress() {
+    if (!onEditPress) return
+    void hapticTap()
+    onEditPress()
+  }
 
   return (
     <View
-      className={`px-container pt-6 pb-6 gap-5 ${centered ? 'items-center' : ''}`}
+      className={cn('gap-4 px-container pb-6 pt-6', centered && 'items-center')}
     >
       <View
-        className={`${centered ? 'items-center w-full' : 'flex-row items-start'} gap-4`}
+        className={cn(
+          'gap-4',
+          centered ? 'w-full items-center' : 'flex-row items-start'
+        )}
       >
-        <View className="rounded-full bg-bg p-1">
+        <View className="rounded-full border border-border-subtle bg-surface p-1">
           <Avatar
-            displayName={user.display_name}
+            displayName={user.display_name || user.username}
             username={user.username}
             avatarUrl={user.avatar_url}
-            size={centered ? 96 : 80}
+            size={centered ? 88 : 76}
             neutral
           />
         </View>
         <View
-          className={`${centered ? 'items-center' : 'flex-1'} min-w-0 gap-1 pt-1`}
+          className={cn(
+            'min-w-0 gap-1 pt-1',
+            centered ? 'items-center' : 'flex-1'
+          )}
         >
           <Text
             selectable
-            className={`font-display-sb text-xl text-text tracking-tight ${centered ? 'text-center' : ''}`}
+            className={cn(
+              'font-display-sb text-[26px] leading-[32px] tracking-[-0.02em] text-text',
+              centered && 'text-center'
+            )}
           >
             {user.display_name || user.username}
           </Text>
-          <Text selectable className="font-body text-xs text-t2">
-            @{user.username}
-          </Text>
+          <View
+            className={cn(
+              centered
+                ? 'flex-row flex-wrap items-center justify-center gap-x-2 gap-y-1'
+                : 'gap-1'
+            )}
+          >
+            <Text selectable className="font-body text-sm text-t2">
+              @{user.username}
+            </Text>
+            {centered ? (
+              <Text aria-hidden className="font-body text-xs text-t3">
+                ·
+              </Text>
+            ) : null}
+            <View className="flex-row items-center gap-1">
+              {user.is_private ? (
+                <Lock size={13} color={c.t2} aria-hidden />
+              ) : null}
+              <Text className="font-body text-xs text-t2">
+                {t(
+                  user.is_private
+                    ? 'social.privateAccount'
+                    : 'social.publicAccount'
+                )}
+              </Text>
+            </View>
+          </View>
         </View>
-        {onEditPress && (
+        {onEditPress ? (
           <Pressable
-            onPress={onEditPress}
+            onPress={handleEditPress}
             accessibilityRole="button"
             accessibilityLabel={t('editProfile.title')}
-            className="min-h-12 min-w-12 rounded-full bg-surface items-center justify-center active:bg-sr"
+            className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-surface hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <Pencil size={18} color={c.text} strokeWidth={1.6} />
+            <Pencil size={17} color={c.text} strokeWidth={1.7} />
           </Pressable>
-        )}
+        ) : null}
       </View>
-      <View className="flex-row items-center gap-2">
-        {user.is_private && <Lock size={16} color={c.t2} aria-hidden={true} />}
-        <Text className="font-body text-xs text-t2">
-          {t(
-            user.is_private ? 'social.privateAccount' : 'social.publicAccount'
-          )}
-        </Text>
-      </View>
+
       {user.bio ? (
         <Text
           selectable
-          className={`font-body text-sm text-text leading-7 ${centered ? 'text-center' : ''}`}
+          className={cn(
+            'max-w-[560px] font-body text-[15px] leading-[24px] text-text',
+            centered && 'text-center'
+          )}
         >
           {user.bio}
         </Text>
       ) : null}
-      {user.favorite_genres?.length ? (
+
+      {genres.length ? (
         <View
-          className={`flex-row flex-wrap gap-2 ${centered ? 'justify-center' : ''}`}
+          className={cn(
+            'flex-row flex-wrap gap-2',
+            centered && 'justify-center'
+          )}
           accessibilityLabel={t('editProfile.favoriteGenres')}
         >
-          {normalizeProfileGenres(user.favorite_genres).map((genre) => (
-            <View key={genre} className="rounded-full bg-surface px-3 py-1.5">
-              <Text className="font-body text-xs text-t2">
+          {genres.map((genre) => (
+            <View
+              key={genre}
+              className="rounded-full border border-border-subtle bg-sr/70 px-3 py-1"
+            >
+              <Text className="font-body-md text-xs text-t2">
                 {t(`profileGenres.${genre}`, { defaultValue: genre })}
               </Text>
             </View>

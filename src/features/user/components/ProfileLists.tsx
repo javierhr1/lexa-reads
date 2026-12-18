@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, Text, View } from 'react-native'
 import { BookCover } from '~/components/ui/BookCover'
 import type { ListRow } from '~/features/lists/list.queries'
+import { hapticTap } from '~/features/auth/utils/haptics'
+import { cn } from '~/lib/utils'
 import { useColors } from '~/theme/colors'
 import { ProfileEmptyState, ProfileSectionHeading } from './ProfileSection'
 
@@ -15,6 +17,7 @@ interface Props {
   title?: string
 }
 
+// Enumera las listas del lector separadas por filetes finos con fijación accesible en perfil.
 export function ProfileLists({
   lists,
   onNewList,
@@ -25,8 +28,16 @@ export function ProfileLists({
 }: Props) {
   const c = useColors()
   const { t } = useTranslation()
+
+  // Fija o libera una lista destacada acompañando el gesto con respuesta háptica.
+  function handlePin(id: string) {
+    if (!onToggleFeatured || isUpdating) return
+    void hapticTap()
+    onToggleFeatured(id)
+  }
+
   return (
-    <View className="px-container pb-8">
+    <View className="px-container pb-8 pt-6">
       <ProfileSectionHeading
         title={title ?? t('profile.myLists')}
         action={lists.length ? t('profile.newList') : undefined}
@@ -46,11 +57,10 @@ export function ProfileLists({
             return (
               <View
                 key={list.id}
-                className={
-                  index > 0
-                    ? 'flex-row items-center border-t border-border'
-                    : 'flex-row items-center'
-                }
+                className={cn(
+                  'flex-row items-center',
+                  index > 0 && 'border-t border-border-subtle'
+                )}
               >
                 <Pressable
                   onPress={() => onPress?.(list)}
@@ -67,23 +77,23 @@ export function ProfileLists({
                         : 'lists.private'
                     )
                   }
-                  className="flex-1 min-w-0 flex-row items-center gap-3 py-4 rounded-sm active:bg-surface"
+                  className="min-w-0 flex-1 flex-row items-center gap-3 rounded-md py-4 hover:bg-sr/50 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   {cover ? (
                     <BookCover book={cover} width={40} height={60} />
                   ) : (
-                    <View className="w-10 h-[60px] rounded-sm bg-surface items-center justify-center">
-                      <BookOpen size={20} color={c.t2} strokeWidth={1.5} />
+                    <View className="h-[60px] w-10 items-center justify-center rounded-sm border border-border-subtle bg-sr/60">
+                      <BookOpen size={18} color={c.t2} strokeWidth={1.6} />
                     </View>
                   )}
-                  <View className="flex-1 min-w-0 gap-1">
+                  <View className="min-w-0 flex-1 gap-1">
                     <Text
-                      className="font-body-sb text-xs text-text"
+                      className="font-body-sb text-sm text-text"
                       numberOfLines={2}
                     >
                       {list.name}
                     </Text>
-                    <Text className="font-body text-xs text-t2">
+                    <Text className="font-body text-xs tabular-nums text-t2">
                       {t('lists.booksCount', { count: list.books_count ?? 0 })}{' '}
                       ·{' '}
                       {t(
@@ -97,7 +107,7 @@ export function ProfileLists({
                 </Pressable>
                 {onToggleFeatured ? (
                   <Pressable
-                    onPress={() => onToggleFeatured(list.id)}
+                    onPress={() => handlePin(list.id)}
                     disabled={isUpdating}
                     accessibilityRole="checkbox"
                     accessibilityLabel={
@@ -112,17 +122,17 @@ export function ProfileLists({
                     }}
                     aria-checked={isFeatured}
                     aria-busy={isUpdating}
-                    className="min-w-11 min-h-11 ml-2 rounded-md items-center justify-center active:opacity-70"
-                    style={{
-                      backgroundColor: isFeatured ? c.sr : 'transparent',
-                      opacity: isUpdating ? 0.5 : undefined
-                    }}
+                    className={cn(
+                      'ml-2 h-11 w-11 items-center justify-center rounded-md hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                      isFeatured && 'bg-sr',
+                      isUpdating && 'opacity-50'
+                    )}
                   >
                     <Pin
                       size={18}
-                      color={c.text}
-                      fill={isFeatured ? c.text : 'transparent'}
-                      strokeWidth={1.6}
+                      color={isFeatured ? c.accentText : c.t2}
+                      fill={isFeatured ? c.accentText : 'transparent'}
+                      strokeWidth={1.7}
                     />
                   </Pressable>
                 ) : null}

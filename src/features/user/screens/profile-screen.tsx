@@ -2,9 +2,16 @@ import { useRouter } from 'expo-router'
 import { Settings } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { QueryBoundary } from '~/components/ui/QueryBoundary'
+import { hapticTap } from '~/features/auth/utils/haptics'
 import { useLibrary } from '~/features/library/hooks/useLibrary'
 import { useUserLists } from '~/features/lists/hooks/useUserLists'
 import { useUpdateList } from '~/features/lists/hooks/useUpdateList'
@@ -24,12 +31,14 @@ import { useColors } from '~/theme/colors'
 import { FollowRequestsSection } from '../components/FollowRequestsSection'
 import { usePendingFollowRequests } from '../hooks/usePendingFollowRequests'
 
-// Reúne la identidad, solicitudes y lecturas propias con estados de carga independientes.
+// Reúne la ficha editorial del lector, solicitudes y lecturas propias con carga independiente.
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const c = useColors()
   const { t } = useTranslation()
+  const { width } = useWindowDimensions()
+  const isDesktop = width >= 1024
   const meQuery = useMe()
   const requestsQuery = usePendingFollowRequests()
   const goalQuery = useReadingGoal()
@@ -47,6 +56,12 @@ export default function ProfileScreen() {
     updateListMutation.mutate({ listId, isFeatured: !list.is_featured })
   }
 
+  // Abre Ajustes desde la cabecera móvil cuando el sidebar no está visible.
+  function openSettings() {
+    void hapticTap()
+    router.push('/settings')
+  }
+
   return (
     <View
       className="flex-1 bg-bg"
@@ -56,22 +71,25 @@ export default function ProfileScreen() {
         paddingRight: insets.right
       }}
     >
-      <View className="w-full max-w-[720px] self-center px-container py-2 flex-row items-center justify-between">
+      <View className="w-full max-w-[720px] self-center flex-row items-center justify-between border-b border-border-subtle px-container pb-3 pt-4">
         <Text
           accessibilityRole="header"
-          className="font-display-sb text-xl text-text tracking-tight"
+          className="font-display-sb text-[30px] leading-[36px] tracking-[-0.02em] text-text"
         >
           {t('profile.title')}
         </Text>
-        <Pressable
-          onPress={() => router.push('/settings')}
-          accessibilityRole="button"
-          accessibilityLabel={t('profile.settings')}
-          className="min-w-11 min-h-11 rounded-md items-center justify-center active:bg-sr"
-        >
-          <Settings size={22} color={c.text} strokeWidth={1.6} />
-        </Pressable>
+        {!isDesktop ? (
+          <Pressable
+            onPress={openSettings}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile.settings')}
+            className="h-11 w-11 items-center justify-center rounded-md hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <Settings size={21} color={c.text} strokeWidth={1.7} />
+          </Pressable>
+        ) : null}
       </View>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -85,32 +103,27 @@ export default function ProfileScreen() {
           {(me) =>
             me ? (
               <>
-                <View className="mt-2">
-                  <IdentityCard
-                    user={me}
-                    onEditPress={() => setShowEdit(true)}
-                  />
-                  <ProfileStats
-                    books={me.books_read_count ?? 0}
-                    reviews={me.reviews_count ?? 0}
-                    followers={me.followers_count ?? 0}
-                    following={me.following_count ?? 0}
-                    onPressBooks={() => router.navigate('/(tabs)/library')}
-                    onPressReviews={() => router.push('/my-reviews')}
-                    onPressFollowers={() =>
-                      router.push({
-                        pathname: '/followers',
-                        params: { username: me.username, tab: 'followers' }
-                      })
-                    }
-                    onPressFollowing={() =>
-                      router.push({
-                        pathname: '/followers',
-                        params: { username: me.username, tab: 'following' }
-                      })
-                    }
-                  />
-                </View>
+                <IdentityCard user={me} onEditPress={() => setShowEdit(true)} />
+                <ProfileStats
+                  books={me.books_read_count ?? 0}
+                  reviews={me.reviews_count ?? 0}
+                  followers={me.followers_count ?? 0}
+                  following={me.following_count ?? 0}
+                  onPressBooks={() => router.navigate('/(tabs)/library')}
+                  onPressReviews={() => router.push('/my-reviews')}
+                  onPressFollowers={() =>
+                    router.push({
+                      pathname: '/followers',
+                      params: { username: me.username, tab: 'followers' }
+                    })
+                  }
+                  onPressFollowing={() =>
+                    router.push({
+                      pathname: '/followers',
+                      params: { username: me.username, tab: 'following' }
+                    })
+                  }
+                />
                 <ProfileSectionBoundary
                   query={requestsQuery}
                   title={t('profile.followRequests')}
@@ -160,13 +173,15 @@ export default function ProfileScreen() {
                     }
                   />
                   {updateListMutation.isError ? (
-                    <Text
-                      accessibilityRole="alert"
-                      accessibilityLiveRegion="polite"
-                      className="px-container mb-3 font-body text-xs text-text"
-                    >
-                      {t('profile.featureError')}
-                    </Text>
+                    <View className="mx-container mt-4 rounded-md bg-error-bg px-3.5 py-2.5">
+                      <Text
+                        accessibilityRole="alert"
+                        accessibilityLiveRegion="polite"
+                        className="font-body text-xs text-error"
+                      >
+                        {t('profile.featureError')}
+                      </Text>
+                    </View>
                   ) : null}
                   <ProfileLists
                     lists={lists}
@@ -186,6 +201,7 @@ export default function ProfileScreen() {
           }
         </QueryBoundary>
       </ScrollView>
+
       {showEdit && meQuery.data ? (
         <EditProfileSheet
           user={meQuery.data}

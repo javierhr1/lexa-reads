@@ -9,30 +9,33 @@ interface Props {
   user: SearchUser
 }
 
-// Muestra al lector y refleja el seguimiento persistido, incluidas solicitudes privadas.
+// Presenta cada lector en una fila editorial separada por filetes finos sin tarjetas repetitivas.
 export function UserCard({ user }: Props) {
   const router = useRouter()
   const { t } = useTranslation()
   return (
-    <View className="mb-3 p-4 rounded-card bg-surface gap-2">
-      <View className="flex-row flex-wrap items-center gap-3">
+    <View className="gap-1.5 border-b border-border-subtle py-3.5">
+      <View className="flex-row items-center gap-3">
         <Pressable
           onPress={() => router.push('/user/' + user.username)}
           accessibilityRole="button"
           accessibilityLabel={t('search.openReader', {
             name: user.display_name || user.username
           })}
-          className="min-w-0 flex-1 flex-row items-center gap-3 rounded-md py-2 hover:bg-surface active:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-w-0 flex-1 flex-row items-center gap-3 rounded-md py-1 hover:bg-sr/50 active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           <Avatar
             neutral
             displayName={user.display_name || user.username}
             username={user.username}
             avatarUrl={user.avatar_url}
-            size={48}
+            size={44}
           />
-          <View className="min-w-0 flex-1 gap-1">
-            <Text className="font-body-sb text-sm text-text" numberOfLines={1}>
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text
+              className="font-body-sb text-[15px] text-text"
+              numberOfLines={1}
+            >
               {user.display_name || user.username}
             </Text>
             <Text className="font-body text-xs text-t2" numberOfLines={1}>
@@ -40,10 +43,13 @@ export function UserCard({ user }: Props) {
             </Text>
           </View>
         </Pressable>
-        <FollowButton user={user} />
+        <FollowButton user={user} compact />
       </View>
       {user.bio ? (
-        <Text className="font-body text-xs text-t2" numberOfLines={2}>
+        <Text
+          className="pl-[56px] font-body text-xs leading-5 text-t2"
+          numberOfLines={2}
+        >
           {user.bio}
         </Text>
       ) : null}

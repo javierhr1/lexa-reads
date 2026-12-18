@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import {
+  Ban,
   ChevronLeft,
-  Lock,
+  Flag,
   MessageCircle,
   MoreHorizontal
 } from 'lucide-react-native'
@@ -10,8 +11,11 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BottomSheet } from '~/components/ui/BottomSheet'
+import { Button } from '~/components/ui/Button'
 import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
 import { ErrorState } from '~/components/ui/ErrorState'
+import { StateView } from '~/components/ui/StateView'
+import { hapticTap } from '~/features/auth/utils/haptics'
 import { useStartDM } from '~/features/chat/hooks/useStartDM'
 import { useAuthStore } from '~/stores/auth.store'
 import { useColors } from '~/theme/colors'
@@ -26,7 +30,7 @@ import { ReportSheet } from '../components/ReportSheet'
 import { useProfile, useProfileContent } from '../hooks/useProfile'
 import { useBlockUser } from '../hooks/useBlockUser'
 
-// Mantiene visible la identidad y consulta el contenido únicamente cuando la relación concede acceso.
+// Mantiene visible la ficha editorial y consulta el contenido únicamente cuando la relación concede acceso.
 export default function PublicProfileScreen() {
   const { username = '' } = useLocalSearchParams<{ username: string }>()
   const router = useRouter()
@@ -50,19 +54,26 @@ export default function PublicProfileScreen() {
   const [menu, setMenu] = useState(false)
   const [report, setReport] = useState(false)
   const [confirmBlock, setConfirmBlock] = useState(false)
+
   // Vuelve al origen o a la búsqueda cuando se abre el perfil mediante un enlace directo.
   function goBack() {
     if (router.canGoBack()) router.back()
     else router.replace('/(tabs)/search')
   }
-  // Conserva el perfil y el error si no se puede iniciar la conversación.
+
+  // Abre la conversación directa en la ruta real y conserva el error si falla el alta.
   function message() {
-    if (profile && !startDM.isPending)
-      startDM.mutate(profile.id, {
-        onSuccess: (id) =>
-          router.push({ pathname: '/messages/[id]', params: { id } })
-      })
+    if (!profile || startDM.isPending) return
+    void hapticTap()
+    startDM.mutate(profile.id, {
+      onSuccess: (conversationId) =>
+        router.push({
+          pathname: '/messages/[conversationId]',
+          params: { conversationId }
+        })
+    })
   }
+
   return (
     <View
       className="flex-1 bg-bg"
@@ -72,41 +83,46 @@ export default function PublicProfileScreen() {
         paddingRight: insets.right
       }}
     >
-      <View className="w-full max-w-[720px] self-center px-container py-2 flex-row items-center gap-2">
+      <View className="w-full max-w-[720px] self-center flex-row items-center gap-2 border-b border-border-subtle px-container py-2.5">
         <Pressable
           onPress={goBack}
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
-          className="h-12 w-12 items-center justify-center rounded-md hover:bg-surface focus-visible:outline focus-visible:outline-accent"
+          className="h-11 w-11 items-center justify-center rounded-md hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <ChevronLeft size={24} color={c.text} />
+          <ChevronLeft size={22} color={c.text} strokeWidth={1.75} />
         </Pressable>
-        <Text className="font-body text-xs text-t2 flex-1" numberOfLines={1}>
+        <Text className="flex-1 font-body-md text-sm text-t2" numberOfLines={1}>
           @{username}
         </Text>
-        {profile && !own && (
+        {profile && !own ? (
           <Pressable
-            onPress={() => setMenu(true)}
+            onPress={() => {
+              void hapticTap()
+              setMenu(true)
+            }}
             accessibilityRole="button"
             accessibilityLabel={t('social.profileOptions')}
-            className="h-12 w-12 items-center justify-center rounded-md hover:bg-surface focus-visible:outline focus-visible:outline-accent"
+            className="h-11 w-11 items-center justify-center rounded-md hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <MoreHorizontal size={24} color={c.text} />
+            <MoreHorizontal size={22} color={c.text} strokeWidth={1.75} />
           </Pressable>
-        )}
+        ) : null}
       </View>
+
       {query.isPending ? (
-        <ProfileSkeleton />
+        <View className="w-full max-w-[720px] self-center">
+          <ProfileSkeleton />
+        </View>
       ) : query.isError ? (
         <ErrorState onRetry={() => void query.refetch()} />
       ) : !profile ? (
-        <View className="flex-1 justify-center px-container gap-3">
-          <Text className="font-display-sb text-lg text-text text-center">
-            {t('social.unavailable')}
-          </Text>
-          <Text className="font-body text-sm text-t2 text-center">
-            {t('social.unavailableHint')}
-          </Text>
+        <View className="w-full max-w-[680px] flex-1 self-center justify-center">
+          <StateView
+            kind="empty"
+            title={t('social.unavailable')}
+            message={t('social.unavailableHint')}
+          />
         </View>
       ) : (
         <ScrollView
@@ -119,44 +135,61 @@ export default function PublicProfileScreen() {
           }}
         >
           <IdentityCard user={profile} />
-          <View className="px-container mb-6 gap-3">
+          <View className="gap-3 px-container pb-6">
             {own ? (
-              <Pressable
+              <Button
+                label={t('social.openOwnProfile')}
                 onPress={() => router.replace('/(tabs)/profile')}
-                accessibilityRole="button"
-                className="min-h-12 justify-center items-center rounded-md bg-sr px-4"
-              >
-                <Text className="font-body-sb text-xs text-text">
-                  {t('social.openOwnProfile')}
-                </Text>
-              </Pressable>
+                variant="secondary"
+              />
             ) : (
               <>
-                <FollowButton user={profile} />
-                {visible && (
-                  <Pressable
-                    onPress={message}
-                    disabled={startDM.isPending}
-                    accessibilityRole="button"
-                    className="min-h-12 items-center justify-center flex-row gap-2 rounded-md border border-border hover:bg-surface focus-visible:outline focus-visible:outline-accent"
-                  >
-                    <MessageCircle size={18} color={c.text} />
-                    <Text className="font-body-sb text-xs text-text">
-                      {t('social.message')}
+                <View className="flex-row items-stretch gap-2.5">
+                  <View className="flex-1">
+                    <FollowButton user={profile} />
+                  </View>
+                  {visible ? (
+                    <View className="flex-[1.25]">
+                      <Pressable
+                        onPress={message}
+                        disabled={startDM.isPending}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('social.message')}
+                        accessibilityState={{
+                          disabled: startDM.isPending,
+                          busy: startDM.isPending
+                        }}
+                        className="min-h-12 flex-row items-center justify-center gap-2 rounded-md border border-border-subtle bg-sr px-3 py-3 hover:bg-sh active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        <MessageCircle
+                          size={17}
+                          color={c.text}
+                          strokeWidth={1.75}
+                        />
+                        <Text
+                          numberOfLines={1}
+                          className="font-body-sb text-[15px] text-text"
+                        >
+                          {t('social.message')}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+                {startDM.isError ? (
+                  <View className="rounded-md bg-error-bg px-3.5 py-2.5">
+                    <Text
+                      accessibilityRole="alert"
+                      className="font-body text-xs text-error"
+                    >
+                      {t('social.messageError')}
                     </Text>
-                  </Pressable>
-                )}
-                {startDM.isError && (
-                  <Text
-                    accessibilityRole="alert"
-                    className="font-body text-xs text-text"
-                  >
-                    {t('social.messageError')}
-                  </Text>
-                )}
+                  </View>
+                ) : null}
               </>
             )}
           </View>
+
           <ProfileStats
             books={profile.books_read_count ?? 0}
             reviews={profile.reviews_count ?? 0}
@@ -190,6 +223,7 @@ export default function PublicProfileScreen() {
                 : undefined
             }
           />
+
           {visible ? (
             <>
               <ProfileSectionBoundary
@@ -220,64 +254,69 @@ export default function PublicProfileScreen() {
               </ProfileSectionBoundary>
             </>
           ) : (
-            <View className="mx-container mb-8 p-6 items-center gap-4 bg-sr rounded-card">
-              <Lock size={28} color={c.t2} />
-              <Text className="font-display-sb text-lg text-text text-center">
-                {t('social.privateAccount')}
-              </Text>
-              <Text className="font-body text-sm text-t2 text-center">
-                {t(
+            <View className="mx-container border-b border-border-subtle py-2">
+              <StateView
+                kind="private"
+                title={t('social.privateAccount')}
+                message={t(
                   query.isFetching
                     ? 'social.checkingAccess'
                     : profile.follow_status === 'pending'
                       ? 'social.pendingHint'
                       : 'social.privateHint'
                 )}
-              </Text>
+              />
             </View>
           )}
         </ScrollView>
       )}
-      {menu && profile && (
+
+      {menu && profile ? (
         <BottomSheet
           title={t('social.profileOptions')}
           onClose={() => setMenu(false)}
         >
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              setMenu(false)
-              setReport(true)
-            }}
-            className="min-h-12 justify-center"
-          >
-            <Text className="font-body text-sm text-text">
-              {t('user.reportUser')}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              setMenu(false)
-              setConfirmBlock(true)
-            }}
-            className="min-h-12 justify-center"
-          >
-            <Text className="font-body text-sm text-text">
-              {t('user.blockUser')}
-            </Text>
-          </Pressable>
+          <View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setMenu(false)
+                setReport(true)
+              }}
+              className="min-h-12 flex-row items-center gap-3 rounded-md px-2 py-3 hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <Flag size={18} color={c.text} strokeWidth={1.7} />
+              <Text className="font-body-md text-sm text-text">
+                {t('user.reportUser')}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setMenu(false)
+                setConfirmBlock(true)
+              }}
+              className="min-h-12 flex-row items-center gap-3 rounded-md border-t border-border-subtle px-2 py-3 hover:bg-error-bg active:bg-error-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <Ban size={18} color={c.error} strokeWidth={1.7} />
+              <Text className="font-body-md text-sm text-error">
+                {t('user.blockUser')}
+              </Text>
+            </Pressable>
+          </View>
         </BottomSheet>
-      )}
-      {report && profile && (
+      ) : null}
+
+      {report && profile ? (
         <ReportSheet
           targetType="user"
           targetId={profile.id}
           targetName={'@' + profile.username}
           onClose={() => setReport(false)}
         />
-      )}
-      {confirmBlock && (
+      ) : null}
+
+      {confirmBlock ? (
         <ConfirmDialog
           title={t('user.blockUser')}
           description={t('social.blockHint')}
@@ -294,7 +333,7 @@ export default function PublicProfileScreen() {
             })
           }
         />
-      )}
+      ) : null}
     </View>
   )
 }

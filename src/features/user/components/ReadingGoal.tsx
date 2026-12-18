@@ -9,45 +9,57 @@ interface Props {
   onEditGoal?: () => void
 }
 
+// Presenta la meta anual con acento terracota sobrio y separadores finos, sin cajas decorativas.
 export function ReadingGoal({ booksRead, goal, goalYear, onEditGoal }: Props) {
   const { t } = useTranslation()
   const hasGoal = goal > 0
   const pct = hasGoal ? Math.min(Math.max(booksRead / goal, 0), 1) : 0
+  const pctLabel = Math.round(pct * 100)
   const remaining = Math.max(0, goal - booksRead)
 
   return (
-    <View className="mx-container mb-8 rounded-card bg-sr p-5">
+    <View className="mx-container border-b border-border-subtle py-6">
       <ProfileSectionHeading
         title={t('goal.metaYear', { year: goalYear })}
         action={t('common.edit')}
         onAction={onEditGoal}
       />
-      <Text
-        className="font-body-sb text-md text-text mb-3"
-        style={{ fontVariant: ['tabular-nums'] }}
-      >
-        {hasGoal
-          ? t('goal.booksProgress', { count: booksRead, goal })
-          : t('goal.noGoal')}
-      </Text>
+      <View className="flex-row items-baseline justify-between gap-3">
+        <Text
+          className="font-body-sb text-base text-text tabular-nums"
+          style={{ fontVariant: ['tabular-nums'] }}
+        >
+          {hasGoal
+            ? t('goal.booksProgress', { count: booksRead, goal })
+            : t('goal.noGoal')}
+        </Text>
+        {hasGoal ? (
+          <Text
+            className="font-body-sb text-xs text-accent-text tabular-nums"
+            style={{ fontVariant: ['tabular-nums'] }}
+          >
+            {pctLabel}%
+          </Text>
+        ) : null}
+      </View>
       {hasGoal ? (
         <View
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel={t('goal.metaYear', { year: goalYear })}
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}
+          accessibilityValue={{ min: 0, max: 100, now: pctLabel }}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.round(pct * 100)}
-          className="h-1.5 rounded-full bg-sh overflow-hidden mb-3"
+          aria-valuenow={pctLabel}
+          className="my-3 h-1.5 overflow-hidden rounded-full bg-sr"
         >
           <View
-            className="h-full rounded-full bg-accent"
+            className="h-full rounded-full bg-accent-solid"
             style={{ width: `${pct * 100}%` }}
           />
         </View>
       ) : null}
-      <Text className="font-body text-xs text-t2 leading-6">
+      <Text className="mt-1 font-body text-xs leading-5 text-t2">
         {!hasGoal
           ? t('goal.setGoalHint')
           : remaining > 0

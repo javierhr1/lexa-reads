@@ -13,7 +13,7 @@ interface Props {
   emptyMessage?: string
 }
 
-// Enlaza las lecturas terminadas con su ficha del catálogo para poder editarlas.
+// Enlaza las lecturas terminadas con su ficha del catálogo respetando el ritmo horizontal editorial.
 export function RecentReads({ books, onViewAll, emptyMessage }: Props) {
   const router = useRouter()
   const { t } = useTranslation()
@@ -21,7 +21,7 @@ export function RecentReads({ books, onViewAll, emptyMessage }: Props) {
   const availableBooks = books.filter((row) => row.books)
 
   return (
-    <View className="mb-8">
+    <View className="border-b border-border-subtle py-6">
       <View className="px-container">
         <ProfileSectionHeading
           title={t('profile.recentReads')}
@@ -42,7 +42,7 @@ export function RecentReads({ books, onViewAll, emptyMessage }: Props) {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 18,
+            paddingHorizontal: 16,
             gap: 16,
             paddingVertical: 2
           }}
@@ -65,25 +65,28 @@ export function RecentReads({ books, onViewAll, emptyMessage }: Props) {
                     params: { id: book.id }
                   })
                 }
-                className="gap-2 rounded-sm active:opacity-70"
+                className="gap-2 rounded-sm active:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 style={{ width: 108 }}
               >
                 <BookCover book={book} width={108} height={162} />
                 <Text
-                  className="font-body-md text-xs text-text"
+                  className="font-body-md text-xs leading-4 text-text"
                   numberOfLines={2}
                 >
                   {book.title}
                 </Text>
                 {row.rating != null ? (
-                  <View className="flex-row gap-1 items-center">
+                  <View className="flex-row items-center gap-1">
                     <Star
-                      size={16}
-                      color={c.t2}
+                      size={14}
+                      color={c.star}
                       fill={c.star}
                       strokeWidth={1.4}
                     />
-                    <Text className="font-body text-xs text-t2">
+                    <Text
+                      className="font-body text-xs text-t2 tabular-nums"
+                      style={{ fontVariant: ['tabular-nums'] }}
+                    >
                       {row.rating.toString()} / 5
                     </Text>
                   </View>

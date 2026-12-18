@@ -1,21 +1,23 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { ChevronLeft, Lock } from 'lucide-react-native'
+import { ChevronLeft } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Button } from '~/components/ui/Button'
 import { ErrorState } from '~/components/ui/ErrorState'
-import { Skeleton } from '~/components/ui/Skeleton'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
+import { StateView } from '~/components/ui/StateView'
+import { SegmentedTabs } from '~/features/library/components/SegmentedTabs'
 import { useAuthStore } from '~/stores/auth.store'
 import { useColors } from '~/theme/colors'
-import { cn } from '~/lib/utils'
 import { UserCard } from '../components/UserCard'
 import { useFollowers } from '../hooks/useFollowers'
 import { useFollowing } from '../hooks/useFollowing'
 import { useProfile } from '../hooks/useProfile'
 
-// Pagina la comunidad visible y reutiliza el seguimiento real de cada lector, incluida la cuenta propia.
+// Pagina la comunidad visible con pestañas segmentadas y filas editoriales separadas por filetes.
 export default function FollowersScreen() {
   const { username = '', tab } = useLocalSearchParams<{
     username: string
@@ -42,16 +44,32 @@ export default function FollowersScreen() {
   const following = useFollowing(active === 'following' ? userId : '')
   const query = active === 'followers' ? followers : following
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
+
+  const tabs = [
+    {
+      id: 'followers' as const,
+      label: t('social.followers'),
+      count: profile.data ? (profile.data.followers_count ?? 0) : undefined
+    },
+    {
+      id: 'following' as const,
+      label: t('social.following'),
+      count: profile.data ? (profile.data.following_count ?? 0) : undefined
+    }
+  ]
+
   // Requiere un reintento explícito si falla una página y evita peticiones simultáneas.
   function loadMore() {
     if (query.hasNextPage && !query.isFetching && !query.isFetchNextPageError)
       void query.fetchNextPage()
   }
+
   // Mantiene una salida útil al abrir la comunidad desde un enlace externo.
   function back() {
     if (router.canGoBack()) router.back()
     else router.replace({ pathname: '/user/[username]', params: { username } })
   }
+
   return (
     <View
       className="flex-1 bg-bg"
@@ -61,18 +79,21 @@ export default function FollowersScreen() {
         paddingRight: insets.right
       }}
     >
-      <View className="w-full max-w-[720px] flex-1 self-center">
-        <View className="px-container py-2 flex-row items-center gap-2">
+      <View className="w-full max-w-[680px] flex-1 self-center">
+        <View className="flex-row items-center gap-2 border-b border-border-subtle px-container py-3">
           <Pressable
             onPress={back}
             accessibilityRole="button"
             accessibilityLabel={t('common.back')}
-            className="h-12 w-12 items-center justify-center rounded-md hover:bg-surface focus-visible:outline focus-visible:outline-accent"
+            className="h-11 w-11 items-center justify-center rounded-md hover:bg-sr active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <ChevronLeft size={24} color={c.text} />
+            <ChevronLeft size={22} color={c.text} strokeWidth={1.75} />
           </Pressable>
           <View className="min-w-0 flex-1">
-            <Text className="font-display-sb text-lg text-text">
+            <Text
+              accessibilityRole="header"
+              className="font-display-sb text-[26px] leading-[32px] tracking-[-0.02em] text-text"
+            >
               {t('social.community')}
             </Text>
             <Text className="font-body text-xs text-t2" numberOfLines={1}>
@@ -80,57 +101,29 @@ export default function FollowersScreen() {
             </Text>
           </View>
         </View>
-        <View className="mx-container flex-row border-b border-border mb-4">
-          {(['followers', 'following'] as const).map((value) => (
-            <Pressable
-              key={value}
-              onPress={() => setActive(value)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active === value }}
-              className={cn(
-                'flex-1 min-h-12 py-3 items-center border-b-2 focus-visible:outline focus-visible:outline-accent',
-                active === value ? 'border-accent' : 'border-transparent'
-              )}
-            >
-              <Text
-                className={cn(
-                  'text-xs text-text',
-                  active === value ? 'font-body-sb' : 'font-body'
-                )}
-              >
-                {t(`social.${value}`)}
-              </Text>
-            </Pressable>
-          ))}
+
+        <View className="px-container pb-2 pt-4">
+          <SegmentedTabs tabs={tabs} active={active} onChange={setActive} />
         </View>
+
         {profile.isPending ? (
-          <View className="px-container gap-4">
-            <Skeleton height={72} />
-            <Skeleton height={72} />
-          </View>
+          <ListSkeleton />
         ) : profile.isError ? (
           <ErrorState onRetry={() => void profile.refetch()} />
         ) : !profile.data ? (
-          <View className="px-container py-10">
-            <Text className="font-body text-sm text-text">
-              {t('social.unavailable')}
-            </Text>
-          </View>
+          <StateView
+            kind="empty"
+            title={t('social.unavailable')}
+            message={t('social.unavailableHint')}
+          />
         ) : !visible ? (
-          <View className="px-container py-10 items-center gap-3">
-            <Lock size={28} color={c.t2} />
-            <Text className="font-display-sb text-lg text-text">
-              {t('social.privateAccount')}
-            </Text>
-            <Text className="font-body text-sm text-t2 text-center">
-              {t('social.privateHint')}
-            </Text>
-          </View>
+          <StateView
+            kind="private"
+            title={t('social.privateAccount')}
+            message={t('social.privateHint')}
+          />
         ) : query.isPending ? (
-          <View className="px-container gap-4">
-            <Skeleton height={72} />
-            <Skeleton height={72} />
-          </View>
+          <ListSkeleton />
         ) : query.isError && !query.data ? (
           <ErrorState onRetry={() => void query.refetch()} />
         ) : (
@@ -140,7 +133,7 @@ export default function FollowersScreen() {
             keyExtractor={(item) => item.follow_id}
             renderItem={({ item }) => <UserCard user={item.user} />}
             contentContainerStyle={{
-              paddingHorizontal: 18,
+              paddingHorizontal: 16,
               paddingBottom: Math.max(insets.bottom, 24)
             }}
             onEndReached={loadMore}
@@ -148,47 +141,36 @@ export default function FollowersScreen() {
             refreshing={query.isRefetching && !query.isFetchingNextPage}
             onRefresh={() => void query.refetch()}
             ListEmptyComponent={
-              <View className="py-10 gap-3">
-                <Text className="font-display-sb text-lg text-text text-center">
-                  {t(`social.empty.${active}`)}
-                </Text>
-                <Text className="font-body text-sm text-t2 text-center">
-                  {t('social.communityHint')}
-                </Text>
-              </View>
+              <StateView
+                kind="empty"
+                title={t(`social.empty.${active}`)}
+                message={t('social.communityHint')}
+              />
             }
             ListFooterComponent={
-              <View className="items-center py-4 gap-2">
+              <View className="items-center gap-3 py-5">
                 {query.isFetchingNextPage ? (
                   <ActivityIndicator color={c.text} />
                 ) : query.isFetchNextPageError ? (
-                  <>
+                  <View className="w-full gap-2 rounded-md bg-error-bg p-3">
                     <Text
                       accessibilityRole="alert"
-                      className="font-body text-xs text-t2"
+                      className="font-body text-xs text-error"
                     >
                       {t('social.pageError')}
                     </Text>
-                    <Pressable
+                    <Button
+                      label={t('common.retry')}
                       onPress={() => void query.fetchNextPage()}
-                      accessibilityRole="button"
-                      className="min-h-12 justify-center rounded-md bg-sr px-4"
-                    >
-                      <Text className="font-body-sb text-xs text-text">
-                        {t('common.retry')}
-                      </Text>
-                    </Pressable>
-                  </>
+                      variant="destructive"
+                    />
+                  </View>
                 ) : query.hasNextPage ? (
-                  <Pressable
+                  <Button
+                    label={t('social.loadMore')}
                     onPress={loadMore}
-                    accessibilityRole="button"
-                    className="min-h-12 justify-center rounded-md bg-sr px-4"
-                  >
-                    <Text className="font-body-sb text-xs text-text">
-                      {t('social.loadMore')}
-                    </Text>
-                  </Pressable>
+                    variant="secondary"
+                  />
                 ) : null}
               </View>
             }

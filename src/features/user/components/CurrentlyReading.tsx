@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, Text, View } from 'react-native'
 import { BookCover } from '~/components/ui/BookCover'
 import type { LibraryRow } from '~/features/library/library.queries'
+import { cn } from '~/lib/utils'
 import { useColors } from '~/theme/colors'
 import { ProfileEmptyState, ProfileSectionHeading } from './ProfileSection'
 
@@ -12,7 +13,7 @@ interface Props {
   onDiscover?: () => void
 }
 
-// Abre la ficha con el identificador del catálogo que espera la ruta de libros.
+// Abre la ficha con el identificador del catálogo y muestra el avance con separadores editoriales.
 export function CurrentlyReading({ books, onDiscover }: Props) {
   const c = useColors()
   const router = useRouter()
@@ -21,7 +22,7 @@ export function CurrentlyReading({ books, onDiscover }: Props) {
   if (!availableBooks.length && !onDiscover) return null
 
   return (
-    <View className="px-container mb-8">
+    <View className="mx-container border-b border-border-subtle py-6">
       <ProfileSectionHeading title={t('profile.currentlyReading')} />
       {!availableBooks.length ? (
         <ProfileEmptyState
@@ -30,7 +31,7 @@ export function CurrentlyReading({ books, onDiscover }: Props) {
           onAction={onDiscover}
         />
       ) : (
-        <View className="overflow-hidden rounded-card bg-surface">
+        <View>
           {availableBooks.map((row, index) => {
             const book = row.books!
             const pages = book.page_count
@@ -61,17 +62,16 @@ export function CurrentlyReading({ books, onDiscover }: Props) {
                   '. ' +
                   progress
                 }
-                className={
-                  index > 0
-                    ? 'flex-row gap-4 border-t border-border p-4 active:bg-sr'
-                    : 'flex-row gap-4 p-4 active:bg-sr'
-                }
+                className={cn(
+                  'flex-row gap-4 rounded-md py-4 hover:bg-sr/50 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                  index > 0 && 'border-t border-border-subtle'
+                )}
               >
-                <BookCover book={book} width={80} height={120} />
-                <View className="flex-1 min-w-0 justify-center gap-2">
+                <BookCover book={book} width={72} height={108} />
+                <View className="min-w-0 flex-1 justify-center gap-2">
                   <View className="flex-row items-center gap-2">
                     <Text
-                      className="flex-1 font-display-sb text-sm text-text"
+                      className="flex-1 font-display-sb text-[17px] leading-[22px] text-text"
                       numberOfLines={2}
                     >
                       {book.title}
@@ -87,14 +87,19 @@ export function CurrentlyReading({ books, onDiscover }: Props) {
                     </Text>
                   ) : null}
                   {pct !== null ? (
-                    <View className="h-1.5 rounded-full bg-sh overflow-hidden">
+                    <View className="h-1.5 overflow-hidden rounded-full bg-sr">
                       <View
-                        className="h-full rounded-full bg-accent"
+                        className="h-full rounded-full bg-accent-solid"
                         style={{ width: `${Math.round(pct * 100)}%` }}
                       />
                     </View>
                   ) : null}
-                  <Text className="font-body text-xs text-t2">{progress}</Text>
+                  <Text
+                    className="font-body text-xs text-t2 tabular-nums"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {progress}
+                  </Text>
                 </View>
               </Pressable>
             )
