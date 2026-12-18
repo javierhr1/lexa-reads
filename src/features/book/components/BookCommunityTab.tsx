@@ -1,6 +1,7 @@
-import { ActivityIndicator, View, Text } from 'react-native'
+import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
 import { Avatar } from '~/components/ui/Avatar'
 import { ErrorState } from '~/components/ui/ErrorState'
 import { StarRating } from '~/components/ui/StarRating'
@@ -19,7 +20,7 @@ function RatingBar({ star, pct }: { star: number; pct: number }) {
 
   return (
     <View className="flex-row items-center gap-[7px] py-[2px]">
-      <Text className="font-body text-xs text-t3 w-2 text-right">
+      <Text className="font-body text-[13px] tabular-nums text-t2 w-4 text-right">
         {star.toLocaleString(i18n.language)}
       </Text>
       <View className="flex-1 h-1 bg-sh rounded-full overflow-hidden">
@@ -31,7 +32,7 @@ function RatingBar({ star, pct }: { star: number; pct: number }) {
           }}
         />
       </View>
-      <Text className="font-body text-xs text-t3 w-12 text-right">
+      <Text className="font-body text-[13px] tabular-nums text-t3 w-12 text-right">
         {(pct / 100).toLocaleString(i18n.language, {
           style: 'percent',
           maximumFractionDigits: 0
@@ -74,10 +75,10 @@ function FriendRow({
         size={30}
       />
       <View className="flex-1 min-w-0">
-        <Text className="font-body-md text-xs text-text">
+        <Text className="font-body-md text-[13px] text-text">
           {friend.displayName ?? friend.username}
         </Text>
-        <Text className="font-body text-xs text-t3 mt-[1px]">
+        <Text className="font-body text-[13px] text-t3 mt-[1px]">
           @{friend.username}
         </Text>
         {progressPct != null && (
@@ -91,7 +92,7 @@ function FriendRow({
                 }}
               />
             </View>
-            <Text className="font-body text-xs text-t3 mt-[2px]">
+            <Text className="font-body text-[13px] text-t3 mt-[2px]">
               {t('book.pageProgressShort', {
                 current: friend.currentPage?.toLocaleString(i18n.language),
                 pct: progressPct.toLocaleString(i18n.language)
@@ -109,7 +110,7 @@ function FriendRow({
         }}
       >
         <Text
-          className="font-body-md text-xs"
+          className="font-body-md text-[13px]"
           style={{ color: c.status[meta.colorRole] }}
         >
           {t(meta.labelKey)}
@@ -143,11 +144,7 @@ export function BookCommunityTab({
   }
 
   if (query.isPending || !data) {
-    return (
-      <View className="py-12 items-center">
-        <ActivityIndicator color={c.accent} />
-      </View>
-    )
+    return <ListSkeleton />
   }
 
   const stats = [
@@ -168,17 +165,16 @@ export function BookCommunityTab({
         data.avgRating > 0
           ? `${data.avgRating.toLocaleString(i18n.language, { maximumFractionDigits: 1 })} ★`
           : '—',
-      label: t('community.rating'),
-      isRating: true
+      label: t('community.rating')
     }
   ]
 
   return (
     <View className="pb-6">
       {/* Stats grid */}
-      <View className="m-container mb-3.5 bg-surface rounded-card border border-border overflow-hidden">
+      <View className="m-container mb-3.5 bg-surface rounded-card border border-border-subtle overflow-hidden">
         <View className="flex-row flex-wrap">
-          {stats.map(({ value, label, isRating }, i) => (
+          {stats.map(({ value, label }, i) => (
             <View
               key={label}
               className="items-center py-4 px-2.5"
@@ -186,16 +182,16 @@ export function BookCommunityTab({
                 width: '50%',
                 borderRightWidth: i % 2 === 0 ? 1 : 0,
                 borderBottomWidth: i < 2 ? 1 : 0,
-                borderColor: c.border
+                borderColor: c.borderSubtle
               }}
             >
               <Text
-                className="font-body-bold text-md"
-                style={{ color: isRating ? c.star : c.text }}
+                className="font-body-bold text-md tabular-nums"
+                style={{ color: c.text }}
               >
                 {value}
               </Text>
-              <Text className="font-body text-xs text-t3 mt-[3px]">
+              <Text className="font-body text-[13px] text-t3 mt-[3px]">
                 {label}
               </Text>
             </View>
@@ -205,8 +201,8 @@ export function BookCommunityTab({
 
       {/* Friends activity */}
       {data.friendActivity.length > 0 && (
-        <View className="mx-container mb-3.5 bg-surface rounded-card p-4 border border-border">
-          <Text className="font-body-sb text-xs text-t3 uppercase tracking-wider mb-3">
+        <View className="mx-container mb-3.5 bg-surface rounded-card p-4 border border-border-subtle">
+          <Text className="font-body-sb text-[13px] text-t3 uppercase tracking-wider mb-3">
             {t('community.friendsActivity')}
           </Text>
           {data.friendActivity.map((friend) => (
@@ -221,13 +217,13 @@ export function BookCommunityTab({
 
       {/* Rating distribution */}
       {data.ratingsCount > 0 && (
-        <View className="mx-container bg-surface rounded-card p-4 border border-border">
-          <Text className="font-body-sb text-xs text-t3 uppercase tracking-wider mb-3">
+        <View className="mx-container bg-surface rounded-card p-4 border border-border-subtle">
+          <Text className="font-body-sb text-[13px] text-t3 uppercase tracking-wider mb-3">
             {t('community.ratingDistribution')}
           </Text>
           <View className="flex-row gap-container items-start">
             <View className="items-center shrink-0">
-              <Text className="font-display-bold text-3xl text-star leading-[46px]">
+              <Text className="font-display-bold text-3xl tabular-nums text-text leading-[46px]">
                 {data.avgRating.toLocaleString(i18n.language, {
                   maximumFractionDigits: 1
                 })}
@@ -235,7 +231,7 @@ export function BookCommunityTab({
               <View className="mt-1">
                 <StarRating rating={data.avgRating} size={12} />
               </View>
-              <Text className="font-body text-xs text-t3 mt-1">
+              <Text className="font-body text-[13px] tabular-nums text-t3 mt-1">
                 {data.ratingsCount.toLocaleString(i18n.language)}
               </Text>
             </View>
@@ -250,8 +246,8 @@ export function BookCommunityTab({
 
       {/* Empty state */}
       {data.totalReaders === 0 && (
-        <View className="mx-container bg-surface rounded-card p-8 border border-border items-center">
-          <Text className="font-body text-xs text-t3 text-center">
+        <View className="mx-container bg-surface rounded-card p-8 border border-border-subtle items-center">
+          <Text className="font-body text-[13px] text-t3 text-center">
             {t('community.beFirstLibrary')}
           </Text>
         </View>

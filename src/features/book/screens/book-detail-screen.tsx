@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { bookCommunityStatsQueryOptions } from '../book.queries'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, Text, View } from 'react-native'
@@ -26,6 +28,7 @@ export default function BookDetailScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { t } = useTranslation()
+  const userId = useAuthStore((s) => s.user?.id ?? '')
   const username = useAuthStore(
     (s) => s.user?.user_metadata?.username as string | undefined
   )
@@ -34,6 +37,9 @@ export default function BookDetailScreen() {
 
   const bookQuery = useBook(id)
   const book = bookQuery.data
+  const { data: communityStats } = useQuery(
+    bookCommunityStatsQueryOptions(book?.id ?? '', userId)
+  )
   const userBookQuery = useUserBook(book?.id ?? '')
   const userBook = userBookQuery.data
   const [showReadingSheet, setShowReadingSheet] = useState(false)
@@ -66,7 +72,7 @@ export default function BookDetailScreen() {
 
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
-      <View className="w-full max-w-3xl flex-1 self-center">
+      <View className="w-full max-w-[820px] flex-1 self-center">
         <QueryBoundary query={bookQuery} skeleton={<BookSkeleton />}>
           {(book) =>
             book ? (
@@ -80,6 +86,13 @@ export default function BookDetailScreen() {
                   {/* 0 — scrolls away */}
                   <BookHero
                     book={book}
+                    averageRating={
+                      communityStats &&
+                      communityStats.ratingsCount > 0 &&
+                      communityStats.avgRating > 0
+                        ? communityStats.avgRating
+                        : undefined
+                    }
                     onBack={() => router.back()}
                     onShare={() => setShowSharePreview(true)}
                   />
@@ -163,9 +176,9 @@ export default function BookDetailScreen() {
                   onPress={() => router.back()}
                   accessibilityRole="button"
                   accessibilityLabel={t('common.back')}
-                  className="mt-4"
+                  className="mt-4 min-h-12 justify-center rounded-md px-4 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
-                  <Text className="font-body-sb text-sm text-accent">
+                  <Text className="font-body-sb text-sm text-accent-text">
                     {t('common.back')}
                   </Text>
                 </Pressable>

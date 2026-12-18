@@ -54,6 +54,7 @@ export function CatalogTermPicker({
   const { t, i18n } = useTranslation()
   const c = useColors()
   const [input, setInput] = useState('')
+  const [focused, setFocused] = useState(false)
   const query = normalize(input)
   const options = facets.filter((facet) => facet.kind === kind)
   const matches = query
@@ -103,7 +104,7 @@ export function CatalogTermPicker({
 
   return (
     <View className="gap-2">
-      <Text className="font-body-sb text-xs text-text">{title}</Text>
+      <Text className="font-body-sb text-[13.5px] text-text">{title}</Text>
       {selected.length > 0 && (
         <View className="flex-row flex-wrap gap-2">
           {selected.map((value) => {
@@ -122,9 +123,9 @@ export function CatalogTermPicker({
                 accessibilityLabel={t('createBook.removeTerm', {
                   value: label
                 })}
-                className="min-h-12 justify-center rounded-full bg-sr px-4"
+                className="min-h-12 justify-center rounded-full border border-border-subtle bg-sr px-4 active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >
-                <Text className="font-body-sb text-xs text-accent">
+                <Text className="font-body-sb text-[13px] text-accent-text">
                   {label} ×
                 </Text>
               </Pressable>
@@ -135,19 +136,22 @@ export function CatalogTermPicker({
       <TextInput
         value={input}
         onChangeText={setInput}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onSubmitEditing={() => {
           if (exact) add(exact.value)
           else if (matches.length === 0) add(input)
         }}
         accessibilityLabel={title}
         placeholder={t('createBook.findOrAdd')}
-        placeholderTextColor={c.t2}
+        placeholderTextColor={c.t3}
         maxLength={60}
         returnKeyType="done"
-        className="min-h-14 rounded-md border border-border bg-surface px-4 font-body text-base text-text"
+        className="min-h-14 rounded-md border-2 bg-surface px-4 font-body text-base text-text web:outline-none"
+        style={{ borderColor: focused ? c.accent : c.controlBorder }}
       />
       {!!query && (
-        <View className="overflow-hidden rounded-md border border-border bg-surface">
+        <View className="overflow-hidden rounded-md border border-border-subtle bg-surface">
           {matches.map((facet) => {
             const label =
               (i18n.language.startsWith('en')
@@ -158,9 +162,9 @@ export function CatalogTermPicker({
                 key={facet.value}
                 onPress={() => add(facet.value)}
                 accessibilityRole="button"
-                className="min-h-12 justify-center border-b border-border px-4"
+                className="min-h-12 justify-center border-b border-border-subtle px-4 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >
-                <Text className="font-body text-xs text-text">{label}</Text>
+                <Text className="font-body text-sm text-text">{label}</Text>
               </Pressable>
             )
           })}
@@ -168,9 +172,9 @@ export function CatalogTermPicker({
             <Pressable
               onPress={() => add(input)}
               accessibilityRole="button"
-              className="min-h-12 justify-center px-4"
+              className="min-h-12 justify-center px-4 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <Text className="font-body-sb text-xs text-accent">
+              <Text className="font-body-sb text-sm text-accent-text">
                 {t('createBook.addTerm', { value: input.trim() })}
               </Text>
             </Pressable>

@@ -1,11 +1,6 @@
+import { hapticTap } from '~/features/auth/utils/haptics'
 import { useState } from 'react'
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View
-} from 'react-native'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
@@ -18,6 +13,7 @@ import {
 } from 'lucide-react-native'
 import { SpoilerText } from '~/features/reviews/components/SpoilerText'
 import { ConfirmDialog } from '~/components/ui/ConfirmDialog'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
 import { StarRating } from '~/components/ui/StarRating'
 import { Avatar } from '~/components/ui/Avatar'
 import { useBookReviews } from '../hooks/useBookReviews'
@@ -34,11 +30,6 @@ import { formatRelativeTime } from '~/lib/utils'
 import type { Tables } from '~/types/database'
 import type { ReviewWithUser } from '../book.queries'
 
-const alpha = (hex: string, op: number) => {
-  const n = parseInt(hex.replace('#', ''), 16)
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${op})` as const
-}
-
 // ─── Barra de distribución de rating ─────────────────────────
 
 // Muestra la barra de distribución para un número de estrellas.
@@ -47,18 +38,18 @@ function RatingBar({ star, pct }: { star: number; pct: number }) {
   const c = useColors()
 
   return (
-    <View className="flex-row items-center gap-[7px] py-1">
+    <View className="flex-row items-center gap-2 py-1">
       <Text
-        className="font-body text-sm"
+        className="font-body text-sm tabular-nums"
         style={{
           color: c.t2,
-          width: 8,
+          minWidth: 14,
           textAlign: 'right'
         }}
       >
         {star}
       </Text>
-      <View className="flex-1 h-1 bg-sh rounded-full overflow-hidden">
+      <View className="flex-1 h-2 bg-sh rounded-full overflow-hidden">
         <View
           className="h-full rounded-full"
           style={{
@@ -68,8 +59,8 @@ function RatingBar({ star, pct }: { star: number; pct: number }) {
         />
       </View>
       <Text
-        className="font-body text-sm"
-        style={{ color: c.t2, width: 36, textAlign: 'left' }}
+        className="font-body text-sm tabular-nums"
+        style={{ color: c.t2, minWidth: 44, textAlign: 'right' }}
       >
         {pct}%
       </Text>
@@ -113,7 +104,7 @@ function ReviewCard({
   }
 
   return (
-    <View className="bg-surface rounded-card p-4 border border-border mb-2.5">
+    <View className="bg-surface rounded-[16px] p-4 border border-border-subtle mb-2.5">
       {/* Header: avatar + nombre + tiempo */}
       <View className="flex-row items-start gap-2.5 mb-2.5">
         <Avatar
@@ -133,15 +124,8 @@ function ReviewCard({
             {formatRelativeTime(review.created_at)}
           </Text>
           {review.edited_at && (
-            <View
-              className="rounded-full px-2 py-0.5"
-              style={{
-                backgroundColor: alpha(c.accent, 0.12),
-                borderWidth: 1,
-                borderColor: alpha(c.accent, 0.3)
-              }}
-            >
-              <Text className="font-body-md text-accent text-xs">
+            <View className="rounded-full border border-border-subtle bg-sr px-2 py-0.5">
+              <Text className="font-body-md text-accent-text text-[13px]">
                 {t('reviews.edited')}
               </Text>
             </View>
@@ -158,46 +142,46 @@ function ReviewCard({
       </View>
 
       {/* Footer: acciones */}
-      <View
-        className="flex-row flex-wrap gap-x-3 pt-2.5 border-t"
-        style={{ borderTopColor: alpha(c.border, 0.5) }}
-      >
+      <View className="flex-row flex-wrap gap-x-2 border-t border-border-subtle pt-2.5">
         {isOwn ? (
           // Reseña propia: mostrar editar y borrar
           <>
-            <TouchableOpacity
+            <Pressable
               onPress={onEdit}
               accessibilityRole="button"
-              className="min-h-12 min-w-12 flex-row items-center justify-center gap-2"
+              className="min-h-12 min-w-12 flex-row items-center justify-center gap-2 rounded-md px-2.5 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <Pencil size={18} color={c.t3} strokeWidth={1.8} />
               <Text className="font-body text-sm text-t3">
                 {t('common.edit')}
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Pressable>
+            <Pressable
               onPress={onDelete}
               accessibilityRole="button"
-              className="min-h-12 min-w-12 flex-row items-center justify-center gap-2"
+              className="min-h-12 min-w-12 flex-row items-center justify-center gap-2 rounded-md px-2.5 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <Trash2 size={18} color={c.error} strokeWidth={1.8} />
               <Text className="font-body text-sm text-error">
                 {t('common.delete')}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           </>
         ) : (
           // Reseña ajena: like y comentar
           <>
-            <TouchableOpacity
-              onPress={() => toggle()}
+            <Pressable
+              onPress={() => {
+                void hapticTap()
+                toggle()
+              }}
               accessibilityLabel={t(liked ? 'feed.unlike' : 'feed.like', {
                 count
               })}
               accessibilityState={{ disabled: isPending, selected: liked }}
               disabled={isPending}
               accessibilityRole="button"
-              className="min-h-12 min-w-12 flex-row items-center justify-center gap-2"
+              className="min-h-12 min-w-12 flex-row items-center justify-center gap-2 rounded-md px-2.5 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <Heart
                 size={18}
@@ -206,13 +190,13 @@ function ReviewCard({
                 strokeWidth={1.8}
               />
               <Text
-                className="font-body text-sm"
+                className="font-body text-sm tabular-nums"
                 style={{ color: liked ? c.error : c.t3 }}
               >
                 {count}
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Pressable>
+            <Pressable
               onPress={() =>
                 router.push({
                   pathname: '/comments/[id]',
@@ -220,13 +204,13 @@ function ReviewCard({
                 } as any)
               }
               accessibilityRole="button"
-              className="min-h-12 min-w-12 flex-row items-center justify-center gap-2"
+              className="min-h-12 min-w-12 flex-row items-center justify-center gap-2 rounded-md px-2.5 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <MessageCircle size={18} color={c.t3} strokeWidth={1.8} />
               <Text className="font-body text-sm text-t3">
                 {t('reviews.reply')}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           </>
         )}
         {isOwn && (
@@ -238,7 +222,7 @@ function ReviewCard({
                 params: { id: review.id, type: 'review' }
               })
             }
-            className="min-h-12 flex-row items-center gap-2"
+            className="min-h-12 flex-row items-center gap-2 rounded-md px-2.5 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <MessageCircle size={18} color={c.text} />
             <Text className="font-body text-sm text-text">
@@ -247,14 +231,14 @@ function ReviewCard({
           </Pressable>
         )}
         {/* Botón compartir — disponible en reseñas propias y ajenas */}
-        <TouchableOpacity
+        <Pressable
           onPress={onShare}
           accessibilityRole="button"
           accessibilityLabel={t('common.share')}
-          className="ml-auto min-h-12 min-w-12 flex-row items-center justify-center gap-2"
+          className="ml-auto min-h-12 min-w-12 flex-row items-center justify-center gap-2 rounded-md px-2.5 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           <Share2 size={18} color={c.t3} strokeWidth={1.8} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </View>
   )
@@ -323,9 +307,9 @@ export function BookReviewsTab({
     <View className="pb-6">
       {/* ── Resumen de ratings ───────────────────────────── */}
       {communityStats && ratingsCount > 0 && (
-        <View className="m-container mb-0 bg-surface rounded-card p-4 border border-border flex-row gap-container items-start">
+        <View className="m-container mb-0 bg-surface rounded-[16px] p-4 border border-border-subtle flex-row gap-container items-start">
           <View className="items-center shrink-0">
-            <Text className="font-display-bold text-3xl text-star leading-[48px]">
+            <Text className="font-display-bold text-3xl tabular-nums text-text leading-[48px]">
               {avgRating > 0
                 ? avgRating.toLocaleString(i18n.language, {
                     minimumFractionDigits: 1,
@@ -350,22 +334,21 @@ export function BookReviewsTab({
 
       {/* ── CTA escribir reseña ──────────────────────────── */}
       <View className="px-container pt-3.5 pb-3.5">
-        <TouchableOpacity
+        <Pressable
           onPress={onWriteReview}
-          activeOpacity={0.85}
           accessibilityRole="button"
-          className="min-h-12 py-3.5 rounded-card bg-sr items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-h-12 py-3.5 rounded-card border border-control-border bg-surface active:bg-sr items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           <Text className="font-body-sb text-sm text-text">
             {myReview ? t('book.editMyReview') : t('book.writeMyReview')}
           </Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {/* ── Mi reseña (si existe) ────────────────────────── */}
       {myReview && (
         <View className="px-container">
-          <Text className="font-body-sb text-xs text-t3 uppercase tracking-widest mb-2">
+          <Text className="font-body-sb text-sm text-t2 mb-2">
             {t('reviews.myReview')}
           </Text>
           <ReviewCard
@@ -385,16 +368,16 @@ export function BookReviewsTab({
         <View className="gap-2 px-container">
           <Text
             accessibilityRole="alert"
-            className="font-body text-sm text-text"
+            className="rounded-md bg-error-bg p-3 font-body text-sm text-error"
           >
             {t('reviews.loadError')}
           </Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => void refetch()}
-            className="min-h-12 justify-center rounded-md bg-sr px-4"
+            className="min-h-12 justify-center rounded-md bg-sr px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <Text className="font-body-sb text-xs text-text">
+            <Text className="font-body-sb text-sm text-text">
               {t('common.retry')}
             </Text>
           </Pressable>
@@ -418,17 +401,13 @@ export function BookReviewsTab({
       <View className="px-container">
         {/* Título de sección solo si hay reseñas de otros */}
         {otherReviews.length > 0 && (
-          <Text className="font-body-sb text-xs text-t3 uppercase tracking-widest mb-2">
+          <Text className="font-body-sb text-sm text-t2 mb-2">
             {t('reviews.readerReviews')}
           </Text>
         )}
 
         {/* Estado de carga inicial */}
-        {isLoading && (
-          <View className="items-center py-6">
-            <ActivityIndicator color={c.accent} />
-          </View>
-        )}
+        {isLoading && <ListSkeleton />}
 
         {/* Estado vacío */}
         {!isLoading && !isError && otherReviews.length === 0 && !myReview && (
@@ -453,12 +432,13 @@ export function BookReviewsTab({
           <Pressable
             onPress={() => fetchNextPage()}
             disabled={isFetchingNextPage}
-            className="items-center py-3 mt-1"
+            accessibilityRole="button"
+            className="mt-1 min-h-12 items-center justify-center rounded-md active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             {isFetchingNextPage ? (
               <ActivityIndicator color={c.accent} size="small" />
             ) : (
-              <Text className="font-body-md text-xs text-accent">
+              <Text className="font-body-sb text-sm text-accent-text">
                 {t('reviews.loadMore')}
               </Text>
             )}

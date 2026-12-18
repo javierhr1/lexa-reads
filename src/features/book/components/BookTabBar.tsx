@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, Text, View } from 'react-native'
-import { useColors } from '~/theme/colors'
 
 const TAB_KEYS = [
   'book.tabs.summary',
@@ -18,10 +17,9 @@ interface BookTabBarProps {
 // Conserva etiquetas legibles y permite desplazar las pestañas cuando no caben.
 export function BookTabBar({ activeTab, onChange }: BookTabBarProps) {
   const { t } = useTranslation()
-  const c = useColors()
 
   return (
-    <View className="bg-bg border-b border-border">
+    <View className="bg-bg border-b border-border-subtle">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -43,20 +41,19 @@ export function BookTabBar({ activeTab, onChange }: BookTabBarProps) {
                 accessibilityState={{ selected: active }}
                 aria-selected={active}
                 className="min-h-14 grow shrink-0 items-center justify-center px-3 py-3 active:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                style={{
-                  borderBottomWidth: 2.5,
-                  borderBottomColor: active ? c.accent : 'transparent'
-                }}
               >
                 <Text
                   className={
                     active
                       ? 'font-body-sb text-sm text-text'
-                      : 'font-body text-sm text-t2'
+                      : 'font-body-sb text-sm text-t2'
                   }
                 >
                   {label}
                 </Text>
+                {active && (
+                  <View className="absolute inset-x-0 bottom-0 h-[2px] bg-accent-solid" />
+                )}
               </Pressable>
             )
           })}

@@ -34,9 +34,9 @@ export function BookSummaryTab({ book, onWriteReview }: BookSummaryTabProps) {
     : extended.description_es || extended.description_en || book.description
 
   // Muestra la traducción disponible de cada término y conserva el valor canónico como respaldo.
-  function termLabel(kind: 'genre' | 'tag', value: string) {
+  function tagLabel(value: string) {
     const facet = facets.data?.find(
-      (item) => item.kind === kind && item.value === value
+      (item) => item.kind === 'tag' && item.value === value
     )
     return (
       (i18n.language.startsWith('en') ? facet?.label_en : facet?.label_es) ||
@@ -56,19 +56,6 @@ export function BookSummaryTab({ book, onWriteReview }: BookSummaryTabProps) {
 
   return (
     <View className="gap-6 py-6">
-      {!!book.genres?.length && (
-        <View className="flex-row flex-wrap gap-2 px-container">
-          {book.genres.map((genre) => (
-            <Text
-              key={genre}
-              className="rounded-full bg-surface px-3 py-2 font-body text-xs text-t2"
-            >
-              {termLabel('genre', genre)}
-            </Text>
-          ))}
-        </View>
-      )}
-
       {!!description && (
         <View className="px-container">
           <Text
@@ -79,7 +66,7 @@ export function BookSummaryTab({ book, onWriteReview }: BookSummaryTabProps) {
           </Text>
           <Text
             selectable
-            className="font-body text-sm leading-7 text-text"
+            className="font-body text-[15.5px] leading-6 text-text"
             numberOfLines={expanded ? undefined : 5}
           >
             {description}
@@ -91,7 +78,7 @@ export function BookSummaryTab({ book, onWriteReview }: BookSummaryTabProps) {
             aria-expanded={expanded}
             className="mt-2 min-h-12 justify-center self-start rounded-md px-2 active:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <Text className="font-body-sb text-xs text-text">
+            <Text className="font-body-sb text-sm text-accent-text">
               {expanded ? t('book.readLess') : t('book.readMore')}
             </Text>
           </Pressable>
@@ -102,10 +89,10 @@ export function BookSummaryTab({ book, onWriteReview }: BookSummaryTabProps) {
         <Pressable
           onPress={onWriteReview}
           accessibilityRole="button"
-          className="min-h-14 flex-row items-center gap-3 rounded-md bg-surface px-4 py-3 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-h-14 flex-row items-center gap-3 rounded-md border border-control-border bg-surface px-4 py-3 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           <PenLine size={21} color={c.text} />
-          <Text className="flex-1 font-body-sb text-xs text-text">
+          <Text className="flex-1 font-body-sb text-sm text-text">
             {t('book.writeMyReview')}
           </Text>
           <ChevronRight size={20} color={c.t2} />
@@ -120,17 +107,17 @@ export function BookSummaryTab({ book, onWriteReview }: BookSummaryTabProps) {
           >
             {t('book.details')}
           </Text>
-          <View className="rounded-card bg-surface px-4">
+          <View className="rounded-card border border-border-subtle bg-surface px-4">
             {detailRows.map((row, index) => (
               <View
                 key={row.label}
-                className="flex-row flex-wrap items-start justify-between gap-x-4 gap-y-1 border-border py-4"
+                className="flex-row flex-wrap items-start justify-between gap-x-4 gap-y-1 border-border-subtle py-4"
                 style={{ borderTopWidth: index > 0 ? 1 : 0 }}
               >
-                <Text className="font-body text-xs text-t2">{row.label}</Text>
+                <Text className="font-body text-sm text-t2">{row.label}</Text>
                 <Text
                   selectable
-                  className="min-w-0 flex-shrink font-body-md text-xs text-text"
+                  className="min-w-0 flex-shrink font-body-md text-sm tabular-nums text-text"
                 >
                   {row.value}
                 </Text>
@@ -144,19 +131,19 @@ export function BookSummaryTab({ book, onWriteReview }: BookSummaryTabProps) {
         <View className="gap-3 px-container">
           <Text
             accessibilityRole="header"
-            className="font-body-sb text-xs text-text"
+            className="font-body-sb text-sm text-text"
           >
             {t('search.tags')}
           </Text>
-          <Text className="font-body text-xs leading-6 text-t2">
-            {bookTags.map((tag) => termLabel('tag', tag)).join(' · ')}
+          <Text className="font-body text-sm leading-6 text-t2">
+            {bookTags.map((tag) => tagLabel(tag)).join(' · ')}
           </Text>
         </View>
       )}
 
       {/* La participación en portadas sigue visible, pero sus controles se despliegan a petición. */}
       {extended.cover_vote_ends_at && (
-        <View className="border-t border-border">
+        <View className="border-t border-border-subtle">
           <Pressable
             onPress={() => setShowCoverVote((value) => !value)}
             accessibilityRole="button"
@@ -164,7 +151,7 @@ export function BookSummaryTab({ book, onWriteReview }: BookSummaryTabProps) {
             aria-expanded={showCoverVote}
             className="min-h-14 flex-row items-center gap-3 px-container py-4 active:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <Text className="flex-1 font-body-sb text-xs text-text">
+            <Text className="flex-1 font-body-sb text-sm text-text">
               {t('book.coverVoteTitle')}
             </Text>
             {showCoverVote ? (

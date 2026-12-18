@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict')
 const { mkdirSync } = require('node:fs')
+const { tmpdir } = require('node:os')
+const { join } = require('node:path')
 const { chromium } = require(
   require.resolve('playwright', {
     paths: [process.env.LEXA_BROWSER_MODULES || process.cwd()]
@@ -23,6 +25,9 @@ const book = {
   page_count: 220,
   cover_url: null,
   genres: ['Ficción'],
+  publisher: 'Ediciones de la Biblioteca',
+  published_year: 2025,
+  isbn_13: '9780141187761',
   description: 'Una lectura para verificar reseñas y conversaciones.'
 }
 const errors = []
@@ -183,7 +188,11 @@ async function reviewsFixture(browser, options = {}) {
       else state.comments = state.comments.filter((c) => c.id !== params.p_id)
       body = true
     } else if (name === 'user_books')
-      body = request.headers().accept?.includes('object+json') ? null : []
+      body = request.headers().accept?.includes('object+json')
+        ? null
+        : options.editorial && url.searchParams.get('select') === 'rating'
+          ? [5, 5, 4.5, 4, 4, 3, 2].map((rating) => ({ rating }))
+          : []
     else if (name === 'users') {
       if (
         url.searchParams.get('id')?.startsWith('eq.') ||
@@ -479,6 +488,88 @@ async function commentError(browser) {
   }
 }
 
+// Captura las rutas con datos simulados y comprueba el ancho de cada vista.
+async function editorial(browser) {
+  const f = await reviewsFixture(browser, { editorial: true })
+  const { page } = f
+  const output =
+    process.env.LEXA_BOOK_REVIEWS_SCREENSHOTS ||
+    join(tmpdir(), 'lexa-wave2-book')
+  mkdirSync(output, { recursive: true })
+  const detail = '/book/' + book.id
+  const editor = '/review/new?bookId=' + book.id
+  const views = [
+    ...[
+      [375, 'light'],
+      [375, 'dark'],
+      [768, 'light'],
+      [1024, 'light'],
+      [1440, 'light'],
+      [1440, 'dark']
+    ].map(([width, theme]) => ({
+      path: detail,
+      name: 'book-detail',
+      width,
+      theme
+    })),
+    { path: detail, name: 'book-reviews-tab', width: 1440 },
+    ...[375, 1440].map((width) => ({
+      path: '/book/create',
+      name: 'book-create',
+      width
+    })),
+    ...[375, 1440].map((width) => ({
+      path: editor,
+      name: 'review-editor',
+      width
+    })),
+    { path: '/my-reviews', name: 'my-reviews', width: 1440 }
+  ]
+
+  try {
+    for (const { path, name, width, theme = 'light' } of views) {
+      await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 })
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+      await page.goto(base + path)
+      if (path === detail) {
+        await page.getByRole('heading', { name: book.title }).waitFor()
+        await page.getByText('3,9', { exact: true }).waitFor()
+        if (name === 'book-reviews-tab') {
+          await page.getByRole('tab', { name: 'Rese\u00f1as' }).click()
+          await page.getByRole('button', { name: 'Mostrar spoiler' }).waitFor()
+        }
+      } else if (path === editor) {
+        await page
+          .getByLabel('Tu rese\u00f1a', { exact: true })
+          .fill(
+            'Volv\u00ed a los pasajes sobre la memoria y las peque\u00f1as decisiones que cambian el rumbo de una vida.'
+          )
+      } else if (path === '/my-reviews') {
+        await page.getByText(book.title, { exact: true }).last().waitFor()
+      } else {
+        await page
+          .getByRole('heading', { name: 'A\u00f1adir un libro' })
+          .waitFor()
+      }
+
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      const fits = await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth
+      )
+      const filename = join(output, [name, width, theme].join('-') + '.png')
+      assert.ok(fits, 'Desbordamiento horizontal en ' + filename)
+      assert.deepEqual(errors, [])
+      await page.screenshot({ path: filename, animations: 'disabled' })
+      console.log(filename)
+    }
+    console.log(
+      views.length + ' capturas, 0 pageerror y 0 desbordamientos horizontales'
+    )
+  } finally {
+    await f.context.close()
+  }
+}
+
 // Garantiza aislamiento y cierre del navegador también ante errores del recorrido.
 async function main() {
   mkdirSync('.expo/reviews-preview', { recursive: true })
@@ -492,11 +583,12 @@ async function main() {
       editor,
       comments,
       unavailable,
-      commentError
+      commentError,
+      editorial
     }))
       if (
-        !process.env.LEXA_REVIEWS_SCENARIO ||
-        process.env.LEXA_REVIEWS_SCENARIO === name
+        process.env.LEXA_REVIEWS_SCENARIO === name ||
+        (!process.env.LEXA_REVIEWS_SCENARIO && name !== 'editorial')
       )
         await run(browser)
     assert.deepEqual(errors, [])

@@ -29,15 +29,15 @@ export function SpoilerText({
   return (
     <View className="gap-2">
       {containsSpoilers && (
-        <View className="gap-2 rounded-md border border-border bg-sr p-3">
+        <View className="gap-2 rounded-md border border-border-subtle bg-sr p-3">
           <View className="flex-row items-center gap-2">
             <EyeOff size={20} color={c.text} />
-            <Text className="font-body-sb text-xs text-text">
+            <Text className="font-body-sb text-sm text-text">
               {t('book.spoilers')}
             </Text>
           </View>
           {hidden && (
-            <Text className="font-body text-xs text-t2">
+            <Text className="font-body text-sm text-t2">
               {t('reviews.spoilerHint')}
             </Text>
           )}
@@ -49,10 +49,10 @@ export function SpoilerText({
             accessibilityRole="button"
             accessibilityState={{ expanded: !hidden }}
             aria-expanded={!hidden}
-            className="min-h-12 flex-row items-center gap-2 rounded-md px-2 active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="min-h-12 flex-row items-center gap-2 self-start rounded-md border border-control-border bg-surface px-3 active:bg-sh focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Eye size={20} color={c.text} />
-            <Text className="font-body-sb text-xs text-text">
+            <Text className="font-body-sb text-sm text-text">
               {t(hidden ? 'reviews.showSpoiler' : 'reviews.hideSpoiler')}
             </Text>
           </Pressable>
@@ -61,7 +61,7 @@ export function SpoilerText({
       {!hidden && (
         <>
           <Text
-            className="font-body text-xs text-t2"
+            className="font-body text-[15px] leading-6 text-text"
             numberOfLines={expanded === identity ? undefined : numberOfLines}
           >
             {body}
@@ -76,7 +76,7 @@ export function SpoilerText({
               accessibilityState={{ expanded: expanded === identity }}
               className="min-h-12 justify-center self-start rounded-md px-2 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <Text className="font-body-sb text-xs text-text">
+              <Text className="font-body-sb text-sm text-accent-text">
                 {t(expanded === identity ? 'common.seeLess' : 'common.seeMore')}
               </Text>
             </Pressable>

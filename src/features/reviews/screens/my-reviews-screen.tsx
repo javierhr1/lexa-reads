@@ -1,3 +1,5 @@
+import { Button } from '~/components/ui/Button'
+import { ListSkeleton } from '~/components/ui/ListSkeleton'
 import { FlashList } from '@shopify/flash-list'
 import { useRouter } from 'expo-router'
 import {
@@ -27,11 +29,6 @@ import type { ReviewWithBook } from '~/features/reviews/reviews.queries'
 import { formatRelativeTime } from '~/lib/utils'
 import { useColors } from '~/theme/colors'
 
-const alpha = (hex: string, op: number) => {
-  const n = parseInt(hex.replace('#', ''), 16)
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${op})`
-}
-
 // ─── Review card ──────────────────────────────────────────────
 
 // Renderiza una reseña sin exponer su texto marcado hasta que el lector lo solicite.
@@ -57,11 +54,11 @@ function ReviewCard({
   return (
     <Pressable
       onPress={onPress}
-      className="bg-surface rounded-card border border-border mb-3 overflow-hidden"
+      className="bg-surface rounded-[16px] border border-border-subtle mb-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}
     >
       {/* Book row */}
-      <View className="flex-row items-center gap-3 p-3 border-b border-border">
+      <View className="flex-row items-center gap-3 p-3 border-b border-border-subtle">
         <BookCover book={review.books as any} width={52} height={78} />
         <View className="flex-1 min-w-0">
           <Text
@@ -70,32 +67,30 @@ function ReviewCard({
           >
             {review.books?.title ?? ''}
           </Text>
-          <Text className="text-xs font-body text-t3 mt-0.5" numberOfLines={1}>
+          <Text
+            className="text-[13px] font-body text-t2 mt-0.5"
+            numberOfLines={1}
+          >
             {review.books?.authors?.join(', ') ?? ''}
           </Text>
           {rating != null && (
             <View className="flex-row items-center gap-1.5 mt-1.5">
               <StarRating rating={rating} size={16} />
-              <Text className="text-xs font-body-sb text-star">{rating}</Text>
+              <Text className="text-[13px] font-body-sb tabular-nums text-text">
+                {rating}
+              </Text>
             </View>
           )}
         </View>
 
         {/* Date + edited badge */}
         <View className="items-end gap-1 shrink-0">
-          <Text className="text-xs font-body text-t3">
+          <Text className="text-[13px] font-body text-t2">
             {formatRelativeTime(review.created_at)}
           </Text>
           {review.edited_at && (
-            <View
-              className="rounded-full px-2 py-0.5"
-              style={{
-                backgroundColor: alpha(c.accent, 0.12),
-                borderWidth: 1,
-                borderColor: alpha(c.accent, 0.3)
-              }}
-            >
-              <Text className="text-xs font-body-md text-accent text-[10px]">
+            <View className="rounded-full border border-border-subtle bg-sr px-2 py-0.5">
+              <Text className="font-body-md text-[13px] text-accent-text">
                 {t('reviews.edited')}
               </Text>
             </View>
@@ -114,10 +109,10 @@ function ReviewCard({
       </View>
 
       {/* Footer */}
-      <View className="flex-row items-center px-3.5 pt-2.5 pb-3 border-t border-border gap-4">
-        <View className="min-h-12 min-w-12 flex-row items-center gap-1.5">
-          <Heart size={13} color={c.t3} strokeWidth={1.8} />
-          <Text className="text-xs font-body text-t3">
+      <View className="flex-row flex-wrap items-center gap-x-2 border-t border-border-subtle px-3.5 pb-2.5 pt-2">
+        <View className="min-h-12 flex-row items-center gap-1.5 px-2">
+          <Heart size={16} color={c.t3} strokeWidth={1.8} />
+          <Text className="font-body text-sm tabular-nums text-t2">
             {review.likes_count ?? 0}
           </Text>
         </View>
@@ -131,10 +126,10 @@ function ReviewCard({
               params: { id: review.id, type: 'review' }
             })
           }}
-          className="min-h-12 flex-row items-center gap-1.5"
+          className="min-h-12 flex-row items-center gap-1.5 rounded-md px-2 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <MessageCircle size={13} color={c.t3} strokeWidth={1.8} />
-          <Text className="text-xs font-body text-t3">
+          <MessageCircle size={16} color={c.t3} strokeWidth={1.8} />
+          <Text className="font-body text-sm tabular-nums text-t2">
             {review.comments_count ?? 0}
           </Text>
         </Pressable>
@@ -146,11 +141,12 @@ function ReviewCard({
             stopProp(e)
             onPress()
           }}
-          className="min-h-12 flex-row items-center gap-1"
-          hitSlop={8}
+          accessibilityRole="button"
+          className="min-h-12 flex-row items-center gap-1.5 rounded-md px-2.5 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          hitSlop={4}
         >
-          <Pencil size={13} color={c.t2} strokeWidth={1.8} />
-          <Text className="text-xs font-body text-t2">{t('common.edit')}</Text>
+          <Pencil size={16} color={c.t2} strokeWidth={1.8} />
+          <Text className="font-body text-sm text-t2">{t('common.edit')}</Text>
         </Pressable>
 
         <Pressable
@@ -158,11 +154,12 @@ function ReviewCard({
             stopProp(e)
             onDelete()
           }}
-          className="min-h-12 flex-row items-center gap-1"
+          accessibilityRole="button"
+          className="min-h-12 flex-row items-center gap-1.5 rounded-md px-2.5 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           hitSlop={8}
         >
-          <Trash2 size={13} color={c.error} strokeWidth={1.8} />
-          <Text className="text-xs font-body text-error">
+          <Trash2 size={16} color={c.error} strokeWidth={1.8} />
+          <Text className="font-body text-sm text-error">
             {t('common.delete')}
           </Text>
         </Pressable>
@@ -206,97 +203,99 @@ export default function MyReviewsScreen() {
 
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
-      {deleting && (
-        <ConfirmDialog
-          title={t('reviews.deleteTitle')}
-          description={t('reviews.deleteHint')}
-          pending={deleteMutation.isPending}
-          error={deleteMutation.isError ? t('reviews.deleteError') : undefined}
-          onConfirm={() =>
-            deleteMutation.mutate(deleting.id, {
-              onSuccess: () => setDeleting(null)
-            })
-          }
-          onClose={() => setDeleting(null)}
-        />
-      )}
-      <View className="px-4 py-2.5 border-b border-border flex-row items-center gap-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          className="h-12 w-12 items-center justify-center rounded-full"
-          onPress={() => router.back()}
-        >
-          <ChevronLeft size={24} color={c.t3} strokeWidth={1.6} />
-        </Pressable>
-        <Text className="font-display-sb text-xl text-text tracking-tight flex-1">
-          {t('stitch.catalog.myReviews')}
-        </Text>
-        {!isLoading && (
-          <Text className="text-xs font-body text-t3">{reviews.length}</Text>
+      <View className="w-full max-w-[680px] flex-1 self-center">
+        {deleting && (
+          <ConfirmDialog
+            title={t('reviews.deleteTitle')}
+            description={t('reviews.deleteHint')}
+            pending={deleteMutation.isPending}
+            error={
+              deleteMutation.isError ? t('reviews.deleteError') : undefined
+            }
+            onConfirm={() =>
+              deleteMutation.mutate(deleting.id, {
+                onSuccess: () => setDeleting(null)
+              })
+            }
+            onClose={() => setDeleting(null)}
+          />
         )}
-      </View>
-
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={c.accent} />
-        </View>
-      ) : isError ? (
-        <View className="gap-3 p-5">
-          <Text
-            accessibilityRole="alert"
-            className="font-body text-xs text-text"
-          >
-            {t('reviews.loadError')}
-          </Text>
+        <View className="flex-row items-center gap-2 border-b border-border-subtle px-4 py-2.5">
           <Pressable
             accessibilityRole="button"
-            onPress={() => void refetch()}
-            className="min-h-12 justify-center rounded-md bg-sr px-4"
+            accessibilityLabel={t('common.back')}
+            className="h-11 w-11 items-center justify-center rounded-full active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            onPress={() => router.back()}
           >
-            <Text className="font-body-sb text-xs text-text">
-              {t('common.retry')}
-            </Text>
+            <ChevronLeft size={24} color={c.text} strokeWidth={1.8} />
           </Pressable>
-        </View>
-      ) : reviews.length === 0 ? (
-        <View className="flex-1 items-center justify-center gap-2 px-8">
-          <Text className="text-sm font-body-sb text-text text-center">
-            {t('stitch.catalog.myReviewsEmpty')}
-          </Text>
-          <Text className="text-xs font-body text-t3 text-center leading-[20px]">
-            {t('stitch.catalog.myReviewsHint')}
-          </Text>
-          <Pressable
-            onPress={() => router.navigate('/(tabs)/search' as any)}
-            className="mt-2 min-h-12 justify-center px-5 rounded-full bg-accent"
+          <Text
+            accessibilityRole="header"
+            className="flex-1 font-display-sb text-xl tracking-tight text-text"
           >
-            <Text className="text-xs font-body-sb text-on-accent">
-              {t('stitch.catalog.findBooks')}
+            {t('stitch.catalog.myReviews')}
+          </Text>
+          {!isLoading && (
+            <Text className="font-body text-sm tabular-nums text-t2">
+              {reviews.length}
             </Text>
-          </Pressable>
-        </View>
-      ) : (
-        <FlashList
-          data={reviews}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
-          renderItem={({ item }) => (
-            <ReviewCard
-              review={item}
-              onPress={() => handlePress(item)}
-              onDelete={() => handleDelete(item)}
-            />
           )}
-          onEndReached={() => hasNextPage && fetchNextPage()}
-          onEndReachedThreshold={0.3}
-          ListFooterComponent={
-            isFetchingNextPage ? (
-              <ActivityIndicator color={c.accent} className="py-4" />
-            ) : null
-          }
-        />
-      )}
+        </View>
+
+        {isLoading ? (
+          <ListSkeleton />
+        ) : isError ? (
+          <View className="gap-3 p-5">
+            <Text
+              accessibilityRole="alert"
+              className="rounded-md bg-error-bg p-3 font-body text-sm text-error"
+            >
+              {t('reviews.loadError')}
+            </Text>
+            <Button
+              label={t('common.retry')}
+              variant="secondary"
+              onPress={() => void refetch()}
+            />
+          </View>
+        ) : reviews.length === 0 ? (
+          <View className="flex-1 items-center justify-center gap-3 px-8">
+            <Text className="text-center font-display-sb text-lg text-text">
+              {t('stitch.catalog.myReviewsEmpty')}
+            </Text>
+            <Text className="text-center font-body text-sm leading-5 text-t2">
+              {t('stitch.catalog.myReviewsHint')}
+            </Text>
+            <View className="mt-2">
+              <Button
+                label={t('stitch.catalog.findBooks')}
+                variant="primary"
+                onPress={() => router.navigate('/(tabs)/search' as any)}
+              />
+            </View>
+          </View>
+        ) : (
+          <FlashList
+            data={reviews}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
+            renderItem={({ item }) => (
+              <ReviewCard
+                review={item}
+                onPress={() => handlePress(item)}
+                onDelete={() => handleDelete(item)}
+              />
+            )}
+            onEndReached={() => hasNextPage && fetchNextPage()}
+            onEndReachedThreshold={0.3}
+            ListFooterComponent={
+              isFetchingNextPage ? (
+                <ActivityIndicator color={c.accent} className="py-4" />
+              ) : null
+            }
+          />
+        )}
+      </View>
     </View>
   )
 }

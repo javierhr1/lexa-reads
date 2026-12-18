@@ -1,3 +1,5 @@
+import { Button } from '~/components/ui/Button'
+import { ChevronLeft } from 'lucide-react-native'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -43,6 +45,7 @@ export default function CreateBookScreen() {
   const [publishedYear, setPublishedYear] = useState('')
   const [covers, setCovers] = useState<ImagePicker.ImagePickerAsset[]>([])
   const [error, setError] = useState('')
+  const [focusedField, setFocusedField] = useState<string | null>(null)
   const matches = useSearchBooks(useDebounce(title.trim(), 350))
 
   // Abre la galería y suma hasta tres propuestas de portada para la votación.
@@ -117,213 +120,261 @@ export default function CreateBookScreen() {
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
       <ScrollView
+        className="flex-1"
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-5 px-container py-6"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
-        <Pressable
-          onPress={() => router.back()}
-          className="min-h-12 justify-center self-start"
-        >
-          <Text className="font-body-sb text-xs text-accent">
-            {t('common.back')}
-          </Text>
-        </Pressable>
-        <Text
-          accessibilityRole="header"
-          className="font-display-sb text-xl text-text"
-        >
-          {t('createBook.title')}
-        </Text>
-        <Text className="rounded-card bg-sr p-4 font-body text-sm leading-6 text-t2">
-          {t('createBook.sharedHint')}
-        </Text>
-        <View className="gap-4">
-          {(
-            [
-              ['title', title, setTitle, t('createBook.bookTitle')],
-              ['author', author, setAuthor, t('createBook.author')],
-              ['isbn', isbn, setIsbn, t('createBook.isbn')]
-            ] as const
-          ).map(([key, value, change, label]) => (
-            <View key={key} className="gap-2">
-              <Text className="font-body-sb text-xs text-text">{label}</Text>
-              <TextInput
-                value={value}
-                onChangeText={change}
-                accessibilityLabel={label}
-                keyboardType={key === 'isbn' ? 'numeric' : 'default'}
-                maxLength={key === 'title' ? 500 : key === 'isbn' ? 20 : 200}
-                placeholder={label}
-                placeholderTextColor={c.t2}
-                className="min-h-14 rounded-md border border-border bg-surface px-4 font-body text-base text-text"
-              />
-              {key === 'title' && matches.data && matches.data.length > 0 && (
-                <View className="gap-3 rounded-md border border-border bg-surface p-2">
-                  <Text className="px-2 py-1 font-body-sb text-xs text-t2">
-                    {t('createBook.possibleMatches')}
-                  </Text>
-                  {matches.data.slice(0, 3).map((book) => (
-                    <Pressable
-                      key={book.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('search.openBook', {
-                        title: book.title
-                      })}
-                      onPress={() =>
-                        router.replace({
-                          pathname: '/book/[id]',
-                          params: { id: book.id }
-                        })
-                      }
-                      className="min-h-14 flex-row items-center gap-3 rounded-md p-2 active:bg-sr"
-                    >
-                      <BookCover book={book} width={36} height={54} />
-                      <View className="min-w-0 flex-1">
-                        <Text
-                          numberOfLines={1}
-                          className="font-display-sb text-sm text-text"
-                        >
-                          {book.title}
-                        </Text>
-                        <Text
-                          numberOfLines={1}
-                          className="font-body text-xs text-t2"
-                        >
-                          {book.authors?.[0]}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
-            </View>
-          ))}
-        </View>
-        <CatalogTermPicker
-          kind="genre"
-          title={t('createBook.genres')}
-          selected={genres}
-          onChange={setGenres}
-          facets={facets.data ?? []}
-          max={8}
-        />
-        <CatalogTermPicker
-          kind="tag"
-          title={t('createBook.tags')}
-          selected={tags}
-          onChange={setTags}
-          facets={facets.data ?? []}
-          max={12}
-        />
-        {facets.isError && (
+        <View className="w-full max-w-[680px] self-center gap-5 px-container py-6">
           <Pressable
-            onPress={() => void facets.refetch()}
+            onPress={() => router.back()}
             accessibilityRole="button"
-            className="min-h-12 justify-center"
+            className="min-h-12 flex-row items-center gap-1 self-start rounded-md pr-2 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <Text className="font-body-sb text-xs text-accent">
-              {t('common.retry')}
+            <ChevronLeft size={20} color={c.accentText} strokeWidth={1.8} />
+            <Text className="font-body-sb text-[13.5px] text-accent-text">
+              {t('common.back')}
             </Text>
           </Pressable>
-        )}
-        <View className="gap-3">
-          <Text className="font-display-sb text-lg text-text">
-            {t('createBook.descriptionHint')}
+          <Text
+            accessibilityRole="header"
+            className="font-display-sb text-xl text-text"
+          >
+            {t('createBook.title')}
           </Text>
-          {(
-            [
-              [descriptionEs, setDescriptionEs, t('createBook.descriptionEs')],
-              [descriptionEn, setDescriptionEn, t('createBook.descriptionEn')]
-            ] as const
-          ).map(([value, change, label]) => (
-            <View key={label} className="gap-2">
-              <Text className="font-body-sb text-xs text-text">{label}</Text>
-              <TextInput
-                multiline
-                value={value}
-                onChangeText={change}
-                accessibilityLabel={label}
-                maxLength={5000}
-                placeholder={label}
-                placeholderTextColor={c.t2}
-                textAlignVertical="top"
-                className="min-h-28 rounded-md border border-border bg-surface px-4 py-3 font-body text-base text-text"
-              />
-            </View>
-          ))}
-        </View>
-        <View className="gap-2">
-          <Text className="font-display-sb text-lg text-text">
-            {t('createBook.publishedYear')}
+          <Text className="rounded-card border border-border-subtle bg-sr p-4 font-body text-sm leading-6 text-t2">
+            {t('createBook.sharedHint')}
           </Text>
-          <TextInput
-            value={publishedYear}
-            onChangeText={setPublishedYear}
-            accessibilityLabel={t('createBook.publishedYear')}
-            keyboardType="number-pad"
-            maxLength={4}
-            placeholder={t('createBook.publishedYear')}
-            placeholderTextColor={c.t2}
-            className="min-h-14 rounded-md border border-border bg-surface px-4 font-body text-base text-text"
-          />
-        </View>
-        <View className="gap-3">
-          <Text className="font-body-sb text-xs text-text">
-            {t('createBook.cover')}
-          </Text>
-          <View className="flex-row flex-wrap gap-3">
-            {covers.map((cover) => (
-              <Pressable
-                key={cover.uri}
-                onPress={() =>
-                  setCovers((current) =>
-                    current.filter((item) => item.uri !== cover.uri)
-                  )
-                }
-                accessibilityRole="button"
-                accessibilityLabel={t('createBook.removeCover')}
-              >
-                <Image
-                  source={{ uri: cover.uri }}
-                  style={{ width: 96, height: 144, borderRadius: 5 }}
+          <View className="gap-4">
+            {(
+              [
+                ['title', title, setTitle, t('createBook.bookTitle')],
+                ['author', author, setAuthor, t('createBook.author')],
+                ['isbn', isbn, setIsbn, t('createBook.isbn')]
+              ] as const
+            ).map(([key, value, change, label]) => (
+              <View key={key} className="gap-2">
+                <Text className="font-body-sb text-[13.5px] text-text">
+                  {label}
+                </Text>
+                <TextInput
+                  value={value}
+                  onChangeText={change}
+                  onFocus={() => setFocusedField(key)}
+                  onBlur={() =>
+                    setFocusedField((current) =>
+                      current === key ? null : current
+                    )
+                  }
+                  accessibilityLabel={label}
+                  keyboardType={key === 'isbn' ? 'numeric' : 'default'}
+                  maxLength={key === 'title' ? 500 : key === 'isbn' ? 20 : 200}
+                  placeholder={label}
+                  placeholderTextColor={c.t3}
+                  className="min-h-14 rounded-md border-2 bg-surface px-4 font-body text-base text-text web:outline-none"
+                  style={{
+                    borderColor:
+                      focusedField === key ? c.accent : c.controlBorder
+                  }}
                 />
-              </Pressable>
+                {key === 'title' && matches.data && matches.data.length > 0 && (
+                  <View className="gap-3 rounded-md border border-border-subtle bg-surface p-2">
+                    <Text className="px-2 py-1 font-body-sb text-[13.5px] text-t2">
+                      {t('createBook.possibleMatches')}
+                    </Text>
+                    {matches.data.slice(0, 3).map((book) => (
+                      <Pressable
+                        key={book.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('search.openBook', {
+                          title: book.title
+                        })}
+                        onPress={() =>
+                          router.replace({
+                            pathname: '/book/[id]',
+                            params: { id: book.id }
+                          })
+                        }
+                        className="min-h-14 flex-row items-center gap-3 rounded-md p-2 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <BookCover book={book} width={36} height={54} />
+                        <View className="min-w-0 flex-1">
+                          <Text
+                            numberOfLines={1}
+                            className="font-display-sb text-sm text-text"
+                          >
+                            {book.title}
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            className="font-body text-xs text-t2"
+                          >
+                            {book.authors?.[0]}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+              </View>
             ))}
           </View>
-          <Pressable
-            onPress={selectCover}
-            disabled={covers.length >= 3}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: covers.length >= 3 }}
-            className="min-h-12 items-center justify-center rounded-md bg-surface px-4 disabled:opacity-50"
-          >
-            <Text className="font-body-sb text-xs text-text">
-              {t('createBook.chooseCover')}
+          <CatalogTermPicker
+            kind="genre"
+            title={t('createBook.genres')}
+            selected={genres}
+            onChange={setGenres}
+            facets={facets.data ?? []}
+            max={8}
+          />
+          <CatalogTermPicker
+            kind="tag"
+            title={t('createBook.tags')}
+            selected={tags}
+            onChange={setTags}
+            facets={facets.data ?? []}
+            max={12}
+          />
+          {facets.isError && (
+            <Pressable
+              onPress={() => void facets.refetch()}
+              accessibilityRole="button"
+              className="min-h-12 justify-center self-start rounded-md px-2 active:bg-sr focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <Text className="font-body-sb text-[13.5px] text-accent-text">
+                {t('common.retry')}
+              </Text>
+            </Pressable>
+          )}
+          <View className="gap-3">
+            <Text className="font-display-sb text-lg text-text">
+              {t('createBook.descriptionHint')}
             </Text>
-          </Pressable>
-          <Text className="font-body text-xs text-t2">
-            {t('createBook.coverOptional')}
-          </Text>
+            {(
+              [
+                [
+                  'desc-es',
+                  descriptionEs,
+                  setDescriptionEs,
+                  t('createBook.descriptionEs')
+                ],
+                [
+                  'desc-en',
+                  descriptionEn,
+                  setDescriptionEn,
+                  t('createBook.descriptionEn')
+                ]
+              ] as const
+            ).map(([fieldKey, value, change, label]) => (
+              <View key={fieldKey} className="gap-2">
+                <Text className="font-body-sb text-[13.5px] text-text">
+                  {label}
+                </Text>
+                <TextInput
+                  multiline
+                  value={value}
+                  onChangeText={change}
+                  onFocus={() => setFocusedField(fieldKey)}
+                  onBlur={() =>
+                    setFocusedField((current) =>
+                      current === fieldKey ? null : current
+                    )
+                  }
+                  accessibilityLabel={label}
+                  maxLength={5000}
+                  placeholder={label}
+                  placeholderTextColor={c.t3}
+                  textAlignVertical="top"
+                  className="min-h-28 rounded-md border-2 bg-surface px-4 py-3 font-body text-base text-text web:outline-none"
+                  style={{
+                    borderColor:
+                      focusedField === fieldKey ? c.accent : c.controlBorder
+                  }}
+                />
+              </View>
+            ))}
+          </View>
+          <View className="gap-2">
+            <Text className="font-body-sb text-[13.5px] text-text">
+              {t('createBook.publishedYear')}
+            </Text>
+            <TextInput
+              value={publishedYear}
+              onChangeText={setPublishedYear}
+              onFocus={() => setFocusedField('year')}
+              onBlur={() =>
+                setFocusedField((current) =>
+                  current === 'year' ? null : current
+                )
+              }
+              accessibilityLabel={t('createBook.publishedYear')}
+              keyboardType="number-pad"
+              maxLength={4}
+              placeholder={t('createBook.publishedYear')}
+              placeholderTextColor={c.t3}
+              className="min-h-14 rounded-md border-2 bg-surface px-4 font-body text-base text-text web:outline-none"
+              style={{
+                borderColor:
+                  focusedField === 'year' ? c.accent : c.controlBorder
+              }}
+            />
+          </View>
+          <View className="gap-3">
+            <Text className="font-body-sb text-[13.5px] text-text">
+              {t('createBook.cover')}
+            </Text>
+            <View className="flex-row flex-wrap gap-3">
+              {covers.map((cover) => (
+                <Pressable
+                  key={cover.uri}
+                  onPress={() =>
+                    setCovers((current) =>
+                      current.filter((item) => item.uri !== cover.uri)
+                    )
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={t('createBook.removeCover')}
+                  className="rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <Image
+                    source={{ uri: cover.uri }}
+                    style={{ width: 96, height: 144, borderRadius: 5 }}
+                  />
+                </Pressable>
+              ))}
+            </View>
+            <Pressable
+              onPress={selectCover}
+              disabled={covers.length >= 3}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: covers.length >= 3 }}
+              className="min-h-12 items-center justify-center rounded-md border border-control-border bg-surface px-4 active:bg-sr disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <Text className="font-body-sb text-sm text-text">
+                {t('createBook.chooseCover')}
+              </Text>
+            </Pressable>
+            <Text className="font-body text-xs text-t2">
+              {t('createBook.coverOptional')}
+            </Text>
+          </View>
+          {!!error && (
+            <Text
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              className="rounded-md bg-error-bg p-3 font-body text-sm text-error"
+            >
+              {error}
+            </Text>
+          )}
+          <Button
+            label={t(
+              createBook.isPending ? 'createBook.saving' : 'createBook.save'
+            )}
+            onPress={saveBook}
+            loading={createBook.isPending}
+            variant="primary"
+          />
         </View>
-        {!!error && (
-          <Text
-            accessibilityLiveRegion="polite"
-            className="font-body text-xs text-error"
-          >
-            {error}
-          </Text>
-        )}
-        <Pressable
-          onPress={saveBook}
-          disabled={createBook.isPending}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: createBook.isPending }}
-          className="min-h-12 items-center justify-center rounded-md bg-accent px-4 disabled:opacity-50"
-        >
-          <Text className="font-body-sb text-xs text-on-accent">
-            {t(createBook.isPending ? 'createBook.saving' : 'createBook.save')}
-          </Text>
-        </Pressable>
       </ScrollView>
     </View>
   )
